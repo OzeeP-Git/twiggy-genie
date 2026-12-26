@@ -8,7 +8,8 @@ Order food by saying what you want, in Twiggy's own chat or in any assistant tha
 
 Why it is built this way is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-**Live app:** _add the URL after deploying_
+**Live app:** https://twiggy-genie-one-peach.vercel.app  
+**MCP endpoint:** https://twiggy-genie-one-peach.vercel.app/mcp
 
 ## Run it
 
@@ -27,7 +28,7 @@ For development, run `npm run dev` and `npm run dev:web` side by side and open h
 ## Get a test token
 
 ```bash
-curl -X POST http://localhost:3000/api/eval/token \
+curl -X POST https://twiggy-genie-one-peach.vercel.app/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 # {"token":"twg_mcp_..."}
@@ -37,23 +38,25 @@ Each call creates a new user with that profile. The token works as the bearer to
 
 ## Connect an MCP client
 
+These use the live server. For a local one, replace the address with `http://localhost:3000`.
+
 **MCP Inspector**
 
 ```bash
-npx @modelcontextprotocol/inspector --cli http://localhost:3000/mcp --transport http \
+npx @modelcontextprotocol/inspector --cli https://twiggy-genie-one-peach.vercel.app/mcp --transport http \
   --header "Authorization: Bearer YOUR_TOKEN" --method tools/list
 ```
 
 **Cursor** (`.cursor/mcp.json`)
 
 ```json
-{ "mcpServers": { "twiggy": { "url": "http://localhost:3000/mcp", "headers": { "Authorization": "Bearer YOUR_TOKEN" } } } }
+{ "mcpServers": { "twiggy": { "url": "https://twiggy-genie-one-peach.vercel.app/mcp", "headers": { "Authorization": "Bearer YOUR_TOKEN" } } } }
 ```
 
 **Claude Desktop** (`claude_desktop_config.json`, through the `mcp-remote` bridge)
 
 ```json
-{ "mcpServers": { "twiggy": { "command": "npx", "args": ["-y", "mcp-remote", "http://localhost:3000/mcp", "--header", "Authorization:${AUTH}"], "env": { "AUTH": "Bearer YOUR_TOKEN" } } } }
+{ "mcpServers": { "twiggy": { "command": "npx", "args": ["-y", "mcp-remote", "https://twiggy-genie-one-peach.vercel.app/mcp", "--header", "Authorization:${AUTH}"], "env": { "AUTH": "Bearer YOUR_TOKEN" } } } }
 ```
 
 `npm run mcp:smoke` places and cancels one complete order over MCP. Set `TWIGGY_URL` to point it at a deployment.
