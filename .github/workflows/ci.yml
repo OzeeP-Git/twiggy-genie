@@ -1,16 +1,66 @@
 name: CI
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
-  check:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - run: npm run evals:guardrails
       - run: npm run evals -- --engine=rules
-      - run: npm run build
+      - run: npm run evals:conversations -- --engine=rules
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: browser-failures, path: test-results }
+
+  # Exactly what Vercel runs: the bundled function, as two instances that share nothing but a real Postgres.
+  bundle:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_PASSWORD: ci, POSTGRES_DB: twiggy }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 20
+    env:
+      TWIGGY_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
       - run: npm run build:vercel
+      - name: Start two instances
+        run: |
+          DATABASE_URL=postgres://postgres:ci@localhost:5432/twiggy INSTANCES=2 node scripts/preview-vercel.mjs &
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors "$TWIGGY_URL/api/health"
+      - run: npm run evals:guardrails
+      - run: npm run mcp:smoke
+      - run: npm run evals -- --engine=rules
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t twiggy .
+      - run: |
+          docker run -d -p 3000:3000 twiggy
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3000/api/health
+          curl -fsS http://localhost:3000/ | grep -q 'Twiggy Genie'

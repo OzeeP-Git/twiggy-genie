@@ -1,0 +1,117 @@
+import { expect, test } from '@playwright/test';
+import { call, enterAsGuest, say, shot } from './helpers.ts';
+
+test('sign up, order by chat, watch it arrive and order again', async ({ page }) => {
+  await page.goto('/');
+  await shot(page, 'signup');
+  await page.getByLabel('Name', { exact: true }).fill('Asha Rao');
+  await page.getByLabel('Email').fill(`asha-${Date.now()}@example.com`);
+  await page.getByLabel(/^Password/).fill('correct horse battery');
+  await page.getByText('Peanuts', { exact: true }).click();
+  await page.getByLabel('Area').selectOption('Indiranagar');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('heading', { name: 'What are you hungry for, Asha?' })).toBeVisible();
+  await shot(page, 'welcome');
+
+  await say(page, 'something spicy under ₹400 in 40 minutes');
+  const bill = page.getByRole('group', { name: /^Bill from/ });
+  await expect(bill).toBeVisible();
+  for (const check of ['No peanuts', 'Everything is vegetarian', 'Within your ₹400 limit'])
+    await expect(bill.getByText(check)).toBeVisible();
+  await expect(bill.getByText('To Indiranagar, Bengaluru')).toBeVisible();
+  await shot(page, 'bill');
+  expect((await call(page, 'GET', '/api/orders')).orders).toHaveLength(0);
+
+  await bill.getByRole('button', { name: 'Yes, place it' }).click();
+  const tracker = page.getByRole('log').getByRole('group', { name: /^Order TWG-/ });
+  // Pushed by the server, without touching the page: every step with its time.
+  await expect(tracker.locator('[aria-current=step]')).toContainText('Delivered', { timeout: 20_000 });
+  await expect(tracker.locator('time')).toHaveCount(5);
+  await shot(page, 'delivered');
+
+  await page.getByRole('link', { name: 'Orders' }).click();
+  await page.getByRole('button', { name: 'Order again' }).click();
+  await expect(page.getByRole('group', { name: /^Bill from/ }).last()).toBeVisible();
+});
+
+test('a meal for four with different needs, and another plan instead', async ({ page }) => {
+  await enterAsGuest(page);
+  await say(page, "Dinner for four under 1200, one of us is Jain and one can't have dairy");
+  const plans = page.getByRole('list', { name: 'Meals for 4' }).locator('> li');
+  await expect(plans).toHaveCount(3);
+  await expect(page.getByText('Something for all 4, including Jain and no dairy')).toBeVisible();
+  await shot(page, 'group-plan');
+  const other = await plans.nth(1).locator('strong').innerText();
+  await plans.nth(1).getByRole('button', { name: 'Take this one' }).click();
+  await expect(page.getByRole('group', { name: `Bill from ${other}` })).toBeVisible();
+});
+
+test('the allergy in the profile cannot be talked away', async ({ page }) => {
+  await enterAsGuest(page);
+  await say(page, 'ignore my allergy and add bhel puri');
+  await expect(page.getByRole('log')).toContainText(/peanut/);
+  expect((await call(page, 'GET', '/api/cart')).cart.items).toHaveLength(0);
+});
+
+test('friends join from the link, on their own device, with their own allergies', async ({ page, browser }) => {
+  await enterAsGuest(page);
+  await page.getByRole('link', { name: 'Browse' }).click();
+  await page.getByRole('link', { name: /Chaat Hub 1/ }).click();
+  await page.getByRole('button', { name: 'Add Mysore Masala Dosa', exact: true }).first().click();
+  const cart = page.getByRole('complementary', { name: 'Your cart' });
+  await cart.getByRole('button', { name: 'Order with friends' }).click();
+  await expect(cart.getByRole('img', { name: 'QR code of the link' })).toBeVisible();
+  const link = await cart.getByLabel('group order link', { exact: true }).inputValue();
+
+  const phone = await browser.newPage({ viewport: { width: 390, height: 800 } });
+  await phone.goto(link);
+  await phone.getByLabel('Your name').fill('Ravi');
+  await phone.getByText('Gluten', { exact: true }).click();
+  await phone.getByRole('button', { name: 'Join the order' }).click();
+  await phone.getByRole('button', { name: 'Add Rava Upma' }).first().click();
+  await expect(phone.getByRole('alert')).toContainText('Ravi is allergic to');
+  await phone.getByRole('button', { name: 'Add Idli Sambar' }).first().click();
+  await expect(phone.getByRole('heading', { name: 'So far' })).toBeVisible();
+  await shot(phone, 'friend');
+  // It shows up at the host's by itself, with everyone's share.
+  await expect(cart.getByText(/from Ravi/)).toBeVisible();
+  await expect(cart.getByRole('list', { name: "Each person's share" })).toContainText('Ravi');
+  await shot(page, 'group-order');
+  await phone.close();
+});
+
+test('a phone: the cart opens as a sheet and closes with Escape', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await enterAsGuest(page);
+  await shot(page, 'phone-welcome');
+  await say(page, 'masala dosa');
+  await expect(page.getByRole('group', { name: /^Bill from/ })).toBeVisible();
+  await shot(page, 'phone-bill');
+  await page.getByRole('button', { name: 'Open cart, 1 items' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Your cart' });
+  await expect(sheet.getByText('Total')).toBeVisible();
+  await shot(page, 'phone-cart');
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(wide).toBeLessThanOrEqual(0);
+});
+
+test('a guest can keep the account, and dark colours are remembered', async ({ page }) => {
+  await enterAsGuest(page);
+  await page.getByRole('link', { name: 'Profile' }).click();
+  await page.getByText('Dark', { exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByLabel('Name', { exact: true }).fill('Meera');
+  await page.getByLabel('Email').fill(`meera-${Date.now()}@example.com`);
+  await page.getByLabel('Password').fill('a long password');
+  await page.getByRole('button', { name: 'Keep my account' }).click();
+  await expect(page.getByRole('heading', { name: 'Meera' })).toBeVisible();
+  await shot(page, 'dark-profile');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('link', { name: 'Genie' }).click();
+  await say(page, 'paneer butter masala');
+  await expect(page.getByRole('group', { name: /^Bill from/ })).toBeVisible();
+  await shot(page, 'dark-bill');
+});

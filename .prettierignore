@@ -1,0 +1,9 @@
+node_modules
+dist
+web/dist
+.data
+.vercel
+data
+evals/results
+package-lock.json
+src/db/supabase-ca.ts
