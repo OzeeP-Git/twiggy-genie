@@ -2,9 +2,18 @@ import type { TurnResult } from '../src/agent/genie.ts';
 
 export const baseUrl = (process.env.TWIGGY_URL ?? `http://localhost:${process.env.PORT ?? 3000}`).replace(/\/$/, '');
 
-export async function api<T = any>(token: string, method: string, path: string, body?: unknown): Promise<{ status: number; body: T }> {
-  const res = await fetch(baseUrl + path, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
-  return { status: res.status, body: await res.json() as T };
+export async function api<T = any>(
+  token: string,
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<{ status: number; body: T }> {
+  const res = await fetch(baseUrl + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return { status: res.status, body: (await res.json()) as T };
 }
 
 export async function getToken(profile: object): Promise<string> {
@@ -15,7 +24,11 @@ export async function getToken(profile: object): Promise<string> {
 
 /** Sends one message to Genie and reads the event stream to the end. */
 export async function chat(token: string, message: string, engine?: string): Promise<TurnResult> {
-  const res = await fetch(`${baseUrl}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ message, engine }) });
+  const res = await fetch(`${baseUrl}/api/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ message, engine }),
+  });
   const text = await res.text();
   for (const block of text.split('\n\n')) {
     const event = /^event: (\w+)\ndata: (.*)$/s.exec(block);

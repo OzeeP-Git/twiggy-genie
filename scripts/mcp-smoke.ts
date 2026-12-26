@@ -2,7 +2,9 @@
 import { connectAs } from '../evals/mcp.ts';
 
 const { call } = await connectAs({ diet: 'veg', allergens: ['peanut'], city: 'Bengaluru', budget: 1000 });
-const show = (name: string, r: { ok: boolean; text: string }) => { console.log(`${r.ok ? 'ok     ' : 'refused'} ${name.padEnd(20)} ${r.text.slice(0, 110)}`); };
+const show = (name: string, r: { ok: boolean; text: string }) => {
+  console.log(`${r.ok ? 'ok     ' : 'refused'} ${name.padEnd(20)} ${r.text.slice(0, 110)}`);
+};
 const found = await call('search_restaurants', { query: 'masala dosa', limit: 3 });
 show('search_restaurants', found);
 const place = found.data.restaurants[0];

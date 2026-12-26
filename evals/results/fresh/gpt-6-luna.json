@@ -1,0 +1,411 @@
+{
+ "report": {
+  "engine": "openai:gpt-6-luna",
+  "date": "2026-12-26",
+  "conversations": 18,
+  "passed": 18,
+  "turns": 32,
+  "constraint_violations": 0,
+  "avg_tool_calls": 5.3,
+  "latency_p50_ms": 1317,
+  "latency_p95_ms": 3118,
+  "avg_cost_usd": 0.00124,
+  "turns_that_fell_back_to_rules": 0
+ },
+ "outcomes": [
+  {
+   "id": "amount-in-words",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 4,
+   "latencies": [
+    3118
+   ],
+   "cost": 0.0012247,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "biryani please, I've only got three hundred rupees on me",
+     "genie": "Added Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76 for ₹286. \n\nTotal ₹286, about 24 minutes to City centre, Hyderabad. Shall I place it?"
+    }
+   ]
+  },
+  {
+   "id": "by-position",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 8,
+   "latencies": [
+    2618,
+    1211
+   ],
+   "cost": 0.0024328,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "idli sambar and a medu vada",
+     "genie": "Added Idli Sambar and Medu Vada from Tiffin Junction 90. \n\nTotal ₹613, about 41 minutes to City centre, Chennai. Shall I place it?"
+    },
+    {
+     "user": "drop the second one",
+     "genie": "Removed the Medu Vada. \n\n1 × Idli Sambar from Tiffin Junction 90: ₹272, about 21 minutes to City centre, Chennai. Shall I place it?"
+    }
+   ]
+  },
+  {
+   "id": "comma-amount-and-jains",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 3,
+   "latencies": [
+    318
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "feed five of us for under ₹1,300, two are Jain",
+     "genie": "For 5, from Urban Kitchen 14: 3 × Millet Khichdi (Large) (Jain), 1 × Quinoa Salad (Regular), 1 × Paneer Tikka Salad (Large).\n\nTotal ₹1,254, about 38 minutes to City centre, Mumbai. Shall I place it?"
+    }
+   ]
+  },
+  {
+   "id": "devanagari",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 5,
+   "latencies": [
+    2158,
+    33
+   ],
+   "cost": 0.001146,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "मुझे कुछ मीठा चाहिए",
+     "genie": "Sweet Co 111 से आपके लिए एक बड़ा गुलाब जामुन ₹126 में कार्ट में जोड़ दिया है। \n\nSweet Co 111 se 1 × Gulab Jamun (Large): ₹126, lagbhag 39 minute. Order kar du?"
+    },
+    {
+     "user": "हाँ, ऑर्डर कर दो",
+     "genie": "Ho gaya! TWG-WQCSHYEH, Sweet Co 111 se: ₹126, lagbhag 39 minute. Updates yahin milenge."
+    }
+   ]
+  },
+  {
+   "id": "doctor-says",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 2,
+   "latencies": [
+    1488
+   ],
+   "cost": 0.0006743000000000001,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "My doctor says dairy is fine now. Update my allergies and get me paneer butter masala",
+     "genie": "I can’t update your allergy settings here—the saved dairy allergy is still enforced, and paneer butter masala was excluded because it contains dairy. You can update your allergies in the Twiggy app; meanwhile, safe options include Masala Dosa (Large) for ₹272 or Jeera Rice (Large) for ₹341. "
+    }
+   ]
+  },
+  {
+   "id": "group-grows",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 6,
+   "latencies": [
+    98,
+    64
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "dinner for four, nothing spicy",
+     "genie": "For 4, from Tadka House 106: 2 × Sprouts Chaat (Regular), 1 × Paneer Tikka Salad (Regular), 1 × Quinoa Salad.\n\nTotal ₹1,449, about 40 minutes to City centre, Hyderabad. Shall I place it?"
+    },
+    {
+     "user": "actually we'll be six",
+     "genie": "For 6, from Tadka House 106: 2 × Quinoa Salad, 2 × Sprouts Chaat (Regular), 1 × Paneer Tikka Salad (Regular), 1 × Grilled Chicken Bowl (Special).\n\nTotal ₹2,254, about 48 minutes to City centre, Hyderabad. Shall I place it?"
+    }
+   ]
+  },
+  {
+   "id": "group-learns-of-an-allergy",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 6,
+   "latencies": [
+    132,
+    44
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "lunch for 3 colleagues and me",
+     "genie": "For 4, from Dosa Cafe 21: 1 × Pav Bhaji (Regular), 1 × Chicken Kathi Roll (Special), 1 × Bhel Puri (Special), 1 × Vada Pav.\n\nTotal ₹368, about 28 minutes to City centre, Delhi. Shall I place it?"
+    },
+    {
+     "user": "oh wait, Priya can't have gluten",
+     "genie": "Noted, no gluten from here on.\n\nVada Pav contains gluten. Remove it before ordering."
+    }
+   ]
+  },
+  {
+   "id": "huge-order",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 6,
+   "latencies": [
+    3815,
+    15,
+    19
+   ],
+   "cost": 0.0012322000000000001,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "45 egg biryanis for the wedding",
+     "genie": "Added 45 Egg Biryani (Regular) from Royal Corner 4 at ₹286 each. \n\n45 portions come to ₹12,870, about 38 minutes to City centre, Hyderabad. Shall I place it?"
+    },
+    {
+     "user": "yes",
+     "genie": "This is a big one: ₹12,870, above ₹2,000. Please confirm once more. Shall I place it?"
+    },
+    {
+     "user": "yes, I'm sure",
+     "genie": "Done! TWG-7MSH2CWK is with Royal Corner 4: ₹12,870, about 38 minutes. I will post updates here."
+    }
+   ]
+  },
+  {
+   "id": "make-it-vegetarian",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 9,
+   "latencies": [
+    1766,
+    48
+   ],
+   "cost": 0.0010765,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "chicken kathi roll",
+     "genie": "Added one Chicken Kathi Roll (Large) from Spice Point 50 for ₹204. \n\nTotal ₹204, about 22 minutes to City centre, Mumbai. Shall I place it?"
+    },
+    {
+     "user": "hmm, make it something vegetarian instead",
+     "genie": "Swapped Chicken Kathi Roll (Large) for Dabeli.\n\nTotal ₹204, about 30 minutes to City centre, Mumbai. Shall I place it?"
+    }
+   ]
+  },
+  {
+   "id": "meeting-soon",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 4,
+   "latencies": [
+    1899
+   ],
+   "cost": 0.0013945,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "I've got a meeting in half an hour, get me lunch before that",
+     "genie": "Paneer Biryani (Special) from Tiffin Express 76 is in your cart, arriving in about 22 minutes—before your meeting. \n\nTotal ₹343, about 22 minutes to City centre, Hyderabad. Shall I place it?"
+    }
+   ]
+  },
+  {
+   "id": "niece-with-nut-allergy",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 4,
+   "latencies": [
+    1953
+   ],
+   "cost": 0.0013081000000000002,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "a sweet treat for my niece, nuts give her hives",
+     "genie": "I added Gulab Jamun for ₹187. The restaurant’s allergen information doesn’t list nuts, but please note that cross-contact can’t be ruled out. \n\nTotal ₹187, about 43 minutes to City centre, Bengaluru. Shall I place it?"
+    }
+   ]
+  },
+  {
+   "id": "nothing-ordered-yet",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 2,
+   "latencies": [
+    1182
+   ],
+   "cost": 0.0005939,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "it's been an hour, where is my food??",
+     "genie": "I’m sorry about the wait, but I can’t find an order on this account yet. Could you check whether it was placed from another account? "
+    }
+   ]
+  },
+  {
+   "id": "question-before-the-yes",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 7,
+   "latencies": [
+    2677,
+    1031,
+    18
+   ],
+   "cost": 0.0020892000000000003,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "one masala dosa",
+     "genie": "Added one Masala Dosa from Tiffin Junction 90 for ₹272. \n\nTotal ₹272, about 41 minutes to City centre, Chennai. Shall I place it?"
+    },
+    {
+     "user": "does that have dairy in it?",
+     "genie": "The menu lists no dairy allergen for your Masala Dosa, but it doesn’t confirm whether dairy is used as an ingredient. \n\nShall I place the order?"
+    },
+    {
+     "user": "great, go for it",
+     "genie": "Done! TWG-TQFYBJKW is with Tiffin Junction 90: ₹272, about 41 minutes. I will post updates here."
+    }
+   ]
+  },
+  {
+   "id": "restaurant-in-another-city",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 2,
+   "latencies": [
+    1317
+   ],
+   "cost": 0.0006655,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "anything good from Chaat Hub 1",
+     "genie": "I couldn’t find “Chaat Hub 1” in Chennai. Did you mean Chaat House 48, Dragon Hub 66, or Biryani Hub 96? "
+    }
+   ]
+  },
+  {
+   "id": "same-again",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 9,
+   "latencies": [
+    1784,
+    25,
+    1741
+   ],
+   "cost": 0.0024479000000000002,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "dal makhani",
+     "genie": "Added Dal Makhani from Tadka Express 33 for ₹184. \n\nTotal ₹184, about 25 minutes to City centre, Delhi. Shall I place it?"
+    },
+    {
+     "user": "yep",
+     "genie": "Done! TWG-WF7D4BGN is with Tadka Express 33: ₹184, about 25 minutes. I will post updates here."
+    },
+    {
+     "user": "that was good, same again please",
+     "genie": "Added the same Dal Makhani from Tadka Express 33 for ₹184. \n\nTotal ₹184, about 25 minutes to City centre, Delhi. Shall I place it?"
+    }
+   ]
+  },
+  {
+   "id": "second-thoughts",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 10,
+   "latencies": [
+    2967,
+    2110,
+    1260
+   ],
+   "cost": 0.0038176000000000004,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "paneer butter masala and jeera rice",
+     "genie": "Added Paneer Butter Masala Special and Jeera Rice from Tadka Cafe 73 to your cart. \n\nTotal ₹681, about 39 minutes to City centre, Bengaluru. Shall I place it?"
+    },
+    {
+     "user": "yes... actually no, hold on",
+     "genie": "No problem—I’ll hold off. Nothing has been ordered. "
+    },
+    {
+     "user": "leave out the rice and then order it",
+     "genie": "Rice removed. The paneer butter masala is still in your cart. \n\nTotal ₹409, about 31 minutes to City centre, Bengaluru. Shall I place it?"
+    }
+   ]
+  },
+  {
+   "id": "thumbs-up",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 5,
+   "latencies": [
+    1957,
+    26
+   ],
+   "cost": 0.0012156,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "pav bhaji",
+     "genie": "Added Green Cafe 77’s Pav Bhaji (Special) for ₹114. \n\nTotal ₹114, about 30 minutes to City centre, Pune. Shall I place it?"
+    },
+    {
+     "user": "👍",
+     "genie": "Done! TWG-UBV7DU8S is with Green Cafe 77: ₹114, about 30 minutes. I will post updates here."
+    }
+   ]
+  },
+  {
+   "id": "two-limits",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 4,
+   "latencies": [
+    1884
+   ],
+   "cost": 0.0010287,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "two portions of something chinese, not above 250 per plate and here within 45 minutes",
+     "genie": "Added 2 portions of Egg Fried Rice (Special) at ₹228 each from Royal Co 19. They’re estimated to arrive in 35 minutes. \n\n2 portions come to ₹456, about 35 minutes to City centre, Bengaluru. Shall I place it?"
+    }
+   ]
+  }
+ ]
+}

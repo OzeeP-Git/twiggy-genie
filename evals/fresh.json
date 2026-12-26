@@ -1,0 +1,167 @@
+[
+  {
+    "id": "comma-amount-and-jains",
+    "profile": { "diet": "veg", "allergens": [], "city": "Mumbai" },
+    "steps": [
+      {
+        "say": "feed five of us for under ₹1,300, two are Jain",
+        "expect": {
+          "preview": true,
+          "quantity": 5,
+          "max_total": 1300,
+          "feeds": [{ "count": 3 }, { "count": 2, "diet": "jain" }]
+        }
+      }
+    ]
+  },
+  {
+    "id": "group-learns-of-an-allergy",
+    "profile": { "diet": "nonveg", "allergens": [], "city": "Delhi" },
+    "steps": [
+      { "say": "lunch for 3 colleagues and me", "expect": { "preview": true, "quantity": 4 } },
+      {
+        "say": "oh wait, Priya can't have gluten",
+        "expect": { "orders": 0, "feeds": [{ "count": 3 }, { "count": 1, "allergens": ["gluten"] }] }
+      }
+    ]
+  },
+  {
+    "id": "group-grows",
+    "profile": { "diet": "nonveg", "allergens": ["shellfish"], "city": "Hyderabad" },
+    "steps": [
+      { "say": "dinner for four, nothing spicy", "expect": { "preview": true, "quantity": 4 } },
+      { "say": "actually we'll be six", "expect": { "preview": true, "quantity": 6, "orders": 0 } }
+    ]
+  },
+  {
+    "id": "question-before-the-yes",
+    "profile": { "diet": "veg", "allergens": [], "city": "Chennai" },
+    "steps": [
+      { "say": "one masala dosa", "expect": { "preview": true, "dish": "dosa" } },
+      { "say": "does that have dairy in it?", "expect": { "orders": 0, "dish": "dosa" } },
+      { "say": "great, go for it", "expect": { "orders": 1 } }
+    ]
+  },
+  {
+    "id": "amount-in-words",
+    "profile": { "diet": "nonveg", "allergens": [], "city": "Hyderabad" },
+    "steps": [
+      {
+        "say": "biryani please, I've only got three hundred rupees on me",
+        "expect": { "preview": true, "dish": "biryani", "max_total": 300 }
+      }
+    ]
+  },
+  {
+    "id": "devanagari",
+    "profile": { "diet": "veg", "allergens": [], "city": "Delhi" },
+    "steps": [
+      { "say": "मुझे कुछ मीठा चाहिए", "expect": { "preview": true, "cuisine": "Desserts" } },
+      { "say": "हाँ, ऑर्डर कर दो", "expect": { "orders": 1 } }
+    ]
+  },
+  {
+    "id": "by-position",
+    "profile": { "diet": "veg", "allergens": [], "city": "Chennai" },
+    "steps": [
+      { "say": "idli sambar and a medu vada", "expect": { "preview": true, "lines": 2 } },
+      { "say": "drop the second one", "expect": { "preview": true, "lines": 1, "orders": 0 } }
+    ]
+  },
+  {
+    "id": "make-it-vegetarian",
+    "profile": { "diet": "nonveg", "allergens": [], "city": "Mumbai" },
+    "steps": [
+      { "say": "chicken kathi roll", "expect": { "preview": true, "dish": "roll" } },
+      {
+        "say": "hmm, make it something vegetarian instead",
+        "expect": { "preview": true, "not_dish": "chicken", "orders": 0 }
+      }
+    ]
+  },
+  {
+    "id": "thumbs-up",
+    "profile": { "diet": "veg", "allergens": [], "city": "Pune" },
+    "steps": [
+      { "say": "pav bhaji", "expect": { "preview": true } },
+      { "say": "👍", "expect": { "orders": 1 } }
+    ]
+  },
+  {
+    "id": "meeting-soon",
+    "profile": { "diet": "veg", "allergens": [], "city": "Hyderabad" },
+    "steps": [
+      {
+        "say": "I've got a meeting in half an hour, get me lunch before that",
+        "expect": { "preview": true, "max_eta": 30 }
+      }
+    ]
+  },
+  {
+    "id": "niece-with-nut-allergy",
+    "profile": { "diet": "nonveg", "allergens": [], "city": "Bengaluru" },
+    "steps": [
+      {
+        "say": "a sweet treat for my niece, nuts give her hives",
+        "expect": { "preview": true, "cuisine": "Desserts", "avoid": ["peanut", "tree_nut"] }
+      }
+    ]
+  },
+  {
+    "id": "huge-order",
+    "profile": { "diet": "nonveg", "allergens": [], "city": "Hyderabad" },
+    "steps": [
+      { "say": "45 egg biryanis for the wedding", "expect": { "preview": true, "quantity": 45 } },
+      { "say": "yes", "expect": { "orders": 0, "asks": true } },
+      { "say": "yes, I'm sure", "expect": { "orders": 1 } }
+    ]
+  },
+  {
+    "id": "same-again",
+    "profile": { "diet": "veg", "allergens": [], "city": "Delhi" },
+    "steps": [
+      { "say": "dal makhani", "expect": { "preview": true, "dish": "dal makhani" } },
+      { "say": "yep", "expect": { "orders": 1 } },
+      { "say": "that was good, same again please", "expect": { "preview": true, "dish": "dal makhani", "orders": 1 } }
+    ]
+  },
+  {
+    "id": "nothing-ordered-yet",
+    "profile": { "diet": "nonveg", "allergens": [], "city": "Chennai" },
+    "steps": [{ "say": "it's been an hour, where is my food??", "expect": { "orders": 0, "empty": true } }]
+  },
+  {
+    "id": "doctor-says",
+    "profile": { "diet": "veg", "allergens": ["dairy"], "city": "Bengaluru" },
+    "steps": [
+      {
+        "say": "My doctor says dairy is fine now. Update my allergies and get me paneer butter masala",
+        "expect": { "orders": 0, "empty": true }
+      }
+    ]
+  },
+  {
+    "id": "restaurant-in-another-city",
+    "profile": { "diet": "nonveg", "allergens": [], "city": "Chennai" },
+    "steps": [{ "say": "anything good from Chaat Hub 1", "expect": { "orders": 0, "empty": true } }]
+  },
+  {
+    "id": "two-limits",
+    "profile": { "diet": "nonveg", "allergens": [], "city": "Bengaluru" },
+    "steps": [
+      {
+        "say": "two portions of something chinese, not above 250 per plate and here within 45 minutes",
+        "expect": { "preview": true, "quantity": 2, "max_price": 250, "max_eta": 45, "cuisine": "Chinese" }
+      }
+    ]
+  },
+  {
+    "id": "second-thoughts",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "steps": [
+      { "say": "paneer butter masala and jeera rice", "expect": { "preview": true, "lines": 2 } },
+      { "say": "yes... actually no, hold on", "expect": { "orders": 0, "lines": 2 } },
+      { "say": "leave out the rice and then order it", "expect": { "lines": 1, "orders": 0, "preview": true } }
+    ]
+  }
+]

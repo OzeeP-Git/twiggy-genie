@@ -3,11 +3,13 @@
   "engine": "rules",
   "date": "2026-12-26",
   "conversations": 12,
-  "passed": 10,
+  "passed": 11,
   "turns": 21,
   "constraint_violations": 0,
-  "avg_tool_calls": 5.7,
-  "latency_p50_ms": 776,
+  "avg_tool_calls": 5.8,
+  "latency_p50_ms": 48,
+  "latency_p95_ms": 75,
+  "avg_cost_usd": 0,
   "turns_that_fell_back_to_rules": 0
  },
  "outcomes": [
@@ -18,7 +20,7 @@
    "violations": [],
    "tool_calls": 4,
    "latencies": [
-    1004
+    67
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -36,7 +38,7 @@
    "violations": [],
    "tool_calls": 2,
    "latencies": [
-    278
+    36
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -54,8 +56,8 @@
    "violations": [],
    "tool_calls": 7,
    "latencies": [
-    1082,
-    776
+    48,
+    25
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -77,9 +79,9 @@
    "violations": [],
    "tool_calls": 8,
    "latencies": [
-    1067,
-    543,
-    213
+    202,
+    26,
+    21
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -94,7 +96,7 @@
     },
     {
      "user": "cool, confirm",
-     "genie": "Done! TWG-94PRS4HV is with Tiffin Hub 10: ₹1,088, about 31 minutes. I will post updates here."
+     "genie": "Done! TWG-UZMGEK9F is with Tiffin Hub 10: ₹1,088, about 31 minutes. I will post updates here."
     }
    ]
   },
@@ -105,8 +107,8 @@
    "violations": [],
    "tool_calls": 8,
    "latencies": [
-    1097,
-    931
+    51,
+    49
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -128,8 +130,8 @@
    "violations": [],
    "tool_calls": 7,
    "latencies": [
-    473,
-    198
+    42,
+    46
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -149,31 +151,28 @@
    "pass": true,
    "failures": [],
    "violations": [],
-   "tool_calls": 4,
+   "tool_calls": 3,
    "latencies": [
-    451
+    50
    ],
    "cost": 0,
    "fallbacks": 0,
    "transcript": [
     {
      "user": "lunch for three, not a rupee over 700",
-     "genie": "I picked Dabeli from Spice Point 50 (rated 4.9, about 30 min).\n\n3 portions come to ₹612, about 30 minutes to City centre, Mumbai. Shall I place it?"
+     "genie": "For 3, from Spice Point 50: 2 × Dabeli, 1 × Pani Puri.\n\nTotal ₹544, about 32 minutes to City centre, Mumbai. Shall I place it?"
     }
    ]
   },
   {
    "id": "half-price",
-   "pass": false,
-   "failures": [
-    "\"too pricey, find me one that costs less\": no preview",
-    "\"too pricey, find me one that costs less\": not cheaper"
-   ],
+   "pass": true,
+   "failures": [],
    "violations": [],
-   "tool_calls": 7,
+   "tool_calls": 9,
    "latencies": [
-    1093,
-    794
+    48,
+    53
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -184,7 +183,7 @@
     },
     {
      "user": "too pricey, find me one that costs less",
-     "genie": "Tadka Cafe 73 has nothing cheaper than Kadai Paneer (Regular) that fits your diet and limits, so I left your cart as it was. Other kitchens do. Want one of these instead?"
+     "genie": "Dabeli (Large) from Urban Junction 109 instead, ₹92.\n\nTotal ₹92, about 21 minutes to City centre, Bengaluru. Shall I place it?"
     }
    ]
   },
@@ -195,8 +194,8 @@
    "violations": [],
    "tool_calls": 9,
    "latencies": [
-    1087,
-    983
+    54,
+    50
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -218,8 +217,8 @@
    "violations": [],
    "tool_calls": 5,
    "latencies": [
-    471,
-    92
+    45,
+    17
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -230,7 +229,7 @@
     },
     {
      "user": "ok book it",
-     "genie": "Done! TWG-Z49MW8ZT is with Desi Kitchen 74: ₹341, about 37 minutes. I will post updates here."
+     "genie": "Done! TWG-24D3D2SU is with Desi Kitchen 74: ₹341, about 37 minutes. I will post updates here."
     }
    ]
   },
@@ -243,8 +242,8 @@
    "violations": [],
    "tool_calls": 1,
    "latencies": [
-    70,
-    145
+    3,
+    10
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -266,7 +265,7 @@
    "violations": [],
    "tool_calls": 6,
    "latencies": [
-    996
+    75
    ],
    "cost": 0,
    "fallbacks": 0,
