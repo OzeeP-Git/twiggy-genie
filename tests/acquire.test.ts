@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { acquire, giveBack } from '../src/db/acquire.ts';
+import { pickDatabaseUrl } from '../src/config.ts';
 import { AppError } from '../src/domain/errors.ts';
 
 const client = () => { const c = { destroyed: undefined as boolean | undefined, release(d?: boolean) { c.destroyed = Boolean(d); } }; return c; };
@@ -32,4 +33,12 @@ test('only broken connections are thrown away', () => {
   assert.equal(after(Object.assign(new Error('duplicate key, connection x'), { code: '23505' })), false);
   assert.equal(after(Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' })), true);
   assert.equal(after(new Error('Connection terminated unexpectedly')), true);
+});
+
+test('a DATABASE_URL that is not a database is skipped', () => {
+  const good = 'postgres://u:p@db.example:6543/postgres';
+  assert.equal(pickDatabaseUrl({ DATABASE_URL: 'https://vercel.com/team/project', POSTGRES_URL: good }), good);
+  assert.equal(pickDatabaseUrl({ DATABASE_URL: '', POSTGRES_URL: good }), good);
+  assert.equal(pickDatabaseUrl({ DATABASE_URL: good, POSTGRES_URL: 'postgres://other@x/y' }), good);
+  assert.equal(pickDatabaseUrl({}), '');
 });

@@ -132,7 +132,7 @@ No run of either engine, first or latest, broke a constraint: no allergen, diet,
 
 ## Tests
 
-`npm test` runs 57 tests: filters checked against the raw data, the order lifecycle, simultaneous orders, account isolation, both MCP protocol versions, the 15 guardrail tasks, and Genie driven by a scripted model that tries to order without asking, ignores allergies and claims orders it never placed.
+`npm test` runs 58 tests: filters checked against the raw data, the order lifecycle, simultaneous orders, account isolation, both MCP protocol versions, the 15 guardrail tasks, and Genie driven by a scripted model that tries to order without asking, ignores allergies and claims orders it never placed.
 
 ## Bonus features
 

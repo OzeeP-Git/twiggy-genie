@@ -9,10 +9,21 @@ const num = (name: string, fallback: number) => {
   return Number.isFinite(value) ? value : fallback;
 };
 
+/** DATABASE_URL first, then POSTGRES_URL, which the Supabase integration on Vercel sets. A value that is not a Postgres address is skipped, not trusted. */
+export function pickDatabaseUrl(env: Record<string, string | undefined>): string {
+  for (const name of ['DATABASE_URL', 'POSTGRES_URL']) {
+    const value = env[name]?.trim();
+    if (!value) continue;
+    if (/^postgres(ql)?:\/\/[^/]+/.test(value)) return value;
+    console.warn(`${name} is not a postgres:// address and is ignored.`);
+  }
+  return '';
+}
+
 export const config = {
   port: num('PORT', 3000),
   /** Postgres URL. Empty means an embedded Postgres (PGlite) stored in DATA_DIR. */
-  databaseUrl: process.env.DATABASE_URL || process.env.POSTGRES_URL || '', // the Supabase integration on Vercel sets POSTGRES_URL
+  databaseUrl: pickDatabaseUrl(process.env),
   dataDir: process.env.DATA_DIR ?? path.resolve('.data/pg'),
   publicUrl: (process.env.PUBLIC_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')).replace(/\/$/, ''),
   production: process.env.NODE_ENV === 'production',

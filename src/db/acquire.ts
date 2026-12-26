@@ -10,8 +10,8 @@ const STALE_MS = 4_000;
 const lastUsed = new WeakMap<object, number>();
 
 /**
- * Opens a connection, trying again when that fails. Now and then a new connection to a hosted pooler hangs,
- * and a second attempt goes straight through. This is safe to repeat because no query has been sent yet.
+ * Opens a connection, trying again when that fails, so a brief network or pooler hiccup does not become an error page.
+ * This is safe to repeat because no query has been sent yet.
  * Queries themselves are never retried: one that failed halfway may already have changed something.
  */
 export async function acquire<C extends ClientLike>(pool: PoolLike<C>, options: { dropStale: boolean; pauseMs?: number }): Promise<C> {
