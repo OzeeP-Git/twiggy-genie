@@ -1,77 +1,146 @@
-import { StrictMode, useCallback, useEffect, useState } from 'react';
+import { lazy, StrictMode, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/instrument-sans';
 import './styles.css';
-import { api, rupees, type Cart, type Group, type Order, type Profile, type User } from './api.ts';
-import { CartPanel } from './CartPanel.tsx';
-import { Chat } from './Chat.tsx';
-import { Auth, Browse, GroupPage, Orders, ProfilePage } from './pages.tsx';
-import { Icon } from './ui.tsx';
+import { api, rupees, type Me } from './api.ts';
+import { useLive } from './live.ts';
+import { Approve } from './pages/Approve.tsx';
+import { Auth } from './pages/Auth.tsx';
+import { Authorize } from './pages/Authorize.tsx';
+import { Browse, Menu } from './pages/Browse.tsx';
+import { Chat } from './pages/Chat.tsx';
+import { GroupPage } from './pages/Group.tsx';
+import { Orders } from './pages/Orders.tsx';
+import { ProfilePage } from './pages/Profile.tsx';
+import { CartPanel } from './parts/CartPanel.tsx';
+import { Brand, Icon } from './parts/ui.tsx';
+import { go, Link, usePath } from './router.tsx';
+import { startTheme } from './theme.ts';
 
-const tabs = [['/', 'Genie'], ['/browse', 'Browse'], ['/orders', 'Orders'], ['/profile', 'Profile']] as const;
+// Most people come to order, so these two arrive only when someone opens them.
+const Developers = lazy(() => import('./pages/Developers.tsx').then((page) => ({ default: page.Developers })));
+const Results = lazy(() => import('./pages/Results.tsx').then((page) => ({ default: page.Results })));
+
+const TABS = [
+  ['/', 'Genie'],
+  ['/browse', 'Browse'],
+  ['/orders', 'Orders'],
+  ['/profile', 'Profile'],
+] as const;
 
 function App() {
-  const [path, setPath] = useState(location.pathname);
-  const [me, setMe] = useState<{ user: User; profile: Profile } | null | undefined>(undefined);
-  const [cart, setCart] = useState<Cart | null>(null);
-  const [group, setGroup] = useState<Group | null>(null);
-  const [orders, setOrders] = useState<Record<string, Order>>({});
-  const [cartOpen, setCartOpen] = useState(false);
+  const path = usePath();
+  const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [ask, setAsk] = useState<string | null>(null);
-  const go = useCallback((to: string) => { history.pushState(null, '', to); setPath(to); scrollTo(0, 0); }, []);
-  const load = useCallback(() => api('/api/me').then(setMe).catch(() => setMe(null)), []);
+  const cartDialog = useRef<HTMLDialogElement>(null);
+  const live = useLive(me?.user.id);
+  const refresh = useCallback(() => api<Me>('/api/me').then(setMe, () => setMe(null)), []);
+  useEffect(() => void refresh(), [refresh]);
+
+  const review = () => {
+    cartDialog.current?.close();
+    setAsk('Show my cart');
+    go('/');
+  };
+
+  // Pages that anyone may open.
   const shared = /^\/g\/([\w-]+)$/.exec(path)?.[1];
-
-  useEffect(() => { const back = () => setPath(location.pathname); addEventListener('popstate', back); return () => removeEventListener('popstate', back); }, []);
-  useEffect(() => { if (!shared) void load(); }, [shared, load]);
-
-  const userId = me?.user.id;
-  useEffect(() => {
-    if (!userId) return;
-    const sync = () => {
-      api('/api/cart').then((r) => { setCart(r.cart); setGroup(r.group); }).catch(() => {});
-      api('/api/orders').then((r) => setOrders(Object.fromEntries(r.orders.map((o: Order) => [o.order_id, o])))).catch(() => {});
-    };
-    // Closed while the tab is hidden, so an idle tab costs the server nothing. Reopening syncs everything.
-    let stream: EventSource | undefined;
-    const connect = () => {
-      stream?.close();
-      if (document.hidden) return;
-      stream = new EventSource('/api/events');
-      stream.addEventListener('ready', sync); // also after every reconnect, so nothing is missed
-      stream.addEventListener('cart', (e) => { const d = JSON.parse(e.data); setCart(d.cart); setGroup(d.group); });
-      stream.addEventListener('order', (e) => { const { order } = JSON.parse(e.data); setOrders((all) => ({ ...all, [order.order_id]: order })); });
-    };
-    connect();
-    document.addEventListener('visibilitychange', connect);
-    return () => { document.removeEventListener('visibilitychange', connect); stream?.close(); };
-  }, [userId]);
-
   if (shared) return <GroupPage code={shared} />;
+  if (path === '/developers' || path === '/results') {
+    return (
+      <Shell path={path} tabs={me ? TABS : [['/', 'Order food']]}>
+        <Suspense>{path === '/results' ? <Results /> : <Developers />}</Suspense>
+      </Shell>
+    );
+  }
   if (me === undefined) return null;
-  if (me === null) return <Auth onDone={() => { go('/'); void load(); }} />;
+  if (path === '/authorize') return <Authorize me={me} onMe={setMe} onSignIn={refresh} />;
+  const approval = /^\/approve\/([\w-]+)$/.exec(path)?.[1];
+  if (approval) return <Approve id={approval} me={me} live={live} onSignIn={refresh} />;
+  if (me === null) return <Auth onDone={() => void refresh().then(() => go('/'))} />;
 
-  const recent = Object.values(orders).sort((a, b) => b.placed_at.localeCompare(a.placed_at));
-  const page = tabs.some(([to]) => to === path) ? path : '/';
+  const { cart, setCart, byId, approvals } = live;
+  const menu = /^\/browse\/(R\d+)$/.exec(path)?.[1];
+  const waiting = approvals.length;
+  return (
+    <Shell
+      path={path}
+      tabs={TABS}
+      extra={
+        <button
+          className={`cartbutton ${waiting ? 'waiting' : ''}`}
+          onClick={() => cartDialog.current?.showModal()}
+          aria-label={waiting ? 'An assistant is waiting for your yes' : `Open cart, ${cart?.item_count ?? 0} items`}
+        >
+          <Icon name={waiting ? 'plug' : 'cart'} />
+          <span className="num">{waiting || (cart?.item_count ?? 0)}</span>
+          {!waiting && cart && cart.item_count > 0 && <span className="num sum">{rupees(cart.total)}</span>}
+        </button>
+      }
+    >
+      <div className="body">
+        {menu ? (
+          <Menu id={menu} onCart={setCart} />
+        ) : path === '/browse' ? (
+          <Browse />
+        ) : path === '/orders' ? (
+          <Orders live={live} onReorder={review} />
+        ) : path === '/profile' ? (
+          <ProfilePage
+            key={me.user.id}
+            me={me}
+            onMe={setMe}
+            onLeave={() => {
+              setMe(null);
+              go('/');
+            }}
+          />
+        ) : (
+          <Chat name={me.user.name} orders={byId} cart={cart} onCart={setCart} ask={ask} onAsked={() => setAsk(null)} />
+        )}
+        <aside aria-label="Your cart">
+          <CartPanel live={live} onReview={review} />
+        </aside>
+        {/* The same panel on small screens. A real dialog brings its own focus handling and closes on Escape. */}
+        <dialog ref={cartDialog} aria-label="Your cart" closedby="any">
+          <CartPanel live={live} onReview={review} onClose={() => cartDialog.current?.close()} />
+        </dialog>
+      </div>
+    </Shell>
+  );
+}
+
+function Shell(props: {
+  path: string;
+  tabs: readonly (readonly [to: string, label: string])[];
+  extra?: ReactNode;
+  children: ReactNode;
+}) {
+  const at = (to: string) => props.path === to || (to !== '/' && props.path.startsWith(`${to}/`));
   return (
     <div className="app">
       <header className="top">
-        <a className="brand" href="/" onClick={(e) => { e.preventDefault(); go('/'); }}><img src="/icon.svg" alt="" />Twiggy</a>
-        <nav aria-label="Main">{tabs.map(([to, label]) => <a key={to} href={to} aria-current={page === to ? 'page' : undefined} onClick={(e) => { e.preventDefault(); go(to); }}>{label}</a>)}</nav>
-        <button className="cartbutton" onClick={() => setCartOpen(true)} aria-label={`Open cart, ${cart?.item_count ?? 0} items`}><Icon name="cart" /><span className="num">{cart?.item_count ?? 0}</span><span className="num sum">{cart?.item_count ? rupees(cart.total) : ''}</span></button>
+        <Link to="/" className="brand" aria-label="Twiggy, home">
+          <Brand />
+        </Link>
+        <nav aria-label="Main">
+          {props.tabs.map(([to, label]) => (
+            <Link key={to} to={to} aria-current={at(to) ? 'page' : undefined}>
+              {label}
+            </Link>
+          ))}
+        </nav>
+        {props.extra}
       </header>
-      <div className="body">
-        {page === '/' && <Chat name={me.user.name} orders={orders} onCart={setCart} ask={ask} onAsked={() => setAsk(null)} />}
-        {page === '/browse' && <Browse onCart={setCart} />}
-        {page === '/orders' && <Orders live={orders} />}
-        {page === '/profile' && <ProfilePage key={me.user.id} user={me.user} profile={me.profile} onSaved={(profile) => setMe({ ...me, profile })} onLogout={() => { setMe(null); setCart(null); setOrders({}); go('/'); }} />}
-        <div className={`drawer ${cartOpen ? 'open' : ''}`} onClick={(e) => { if (e.target === e.currentTarget) setCartOpen(false); }}>
-          <CartPanel cart={cart} group={group} orders={recent} onCart={setCart} onGroup={setGroup} onClose={() => setCartOpen(false)} onReview={() => { setCartOpen(false); go('/'); setAsk('Show my cart'); }} />
-        </div>
-      </div>
+      {props.children}
     </div>
   );
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+startTheme();
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
