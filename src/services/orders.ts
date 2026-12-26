@@ -46,7 +46,7 @@ export class OrderService {
       const hit = view.items.find((i) => allergenHits(extra, i).length);
       if (hit) throw new AppError('ALLERGEN_BLOCKED', `${hit.name} contains ${allergenHits(extra, hit).map(allergenLabel).join(' and ')}. Remove it before ordering.`, { dish_id: hit.dish_id });
       if (input.max_total != null && view.total > input.max_total) {
-        throw new AppError('BUDGET_EXCEEDED', `The cart is ${rupees(view.total)}, over the ${rupees(input.max_total)} limit the user gave. Swap or remove something, or ask the user to raise the limit.`, { total: view.total, max_total: input.max_total });
+        throw new AppError('BUDGET_EXCEEDED', `The cart is ${rupees(view.total)}, over the ${rupees(input.max_total)} limit the user gave. Swap or remove something, or ask the user. If they agree to pay ${rupees(view.total)}, call preview_order again without max_total.`, { total: view.total, max_total: input.max_total });
       }
       // A limit stated for this order replaces the default budget.
       const overBudget = input.max_total == null && view.over_budget;
@@ -67,7 +67,7 @@ export class OrderService {
         restaurant: view.restaurant!, items: view.items, total: view.total, eta_minutes: view.eta_minutes!,
         deliver_to: `${profile.address_line}, ${profile.city}`,
         over_budget: overBudget, budget: profile.budget, requires_second_confirmation: highValue, warnings,
-        next_step: `Show this to the user and wait for a clear yes. Then call place_order with this confirmation_id${overBudget && !highValue ? ' and accept_over_budget: true' : ''}. No charge has been made.`,
+        next_step: `Show this to the user and ask for a yes. If they have already said yes to this same cart and total, do not ask again. After a yes, call place_order with this confirmation_id${overBudget && !highValue ? ' and accept_over_budget: true' : ''}. Nothing has been ordered yet.`,
       };
     });
   }

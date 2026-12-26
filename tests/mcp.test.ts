@@ -28,6 +28,19 @@ test('requests without a valid token get 401 and a challenge', async () => {
   }
 });
 
+test('a plain script without MCP headers gets a plain JSON answer', async () => {
+  const { getToken } = await import('../evals/client.ts');
+  const token = await getToken({ diet: 'veg', city: 'Bengaluru' });
+  const call = { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'get_menu', arguments: { restaurant_id: 'R001' } } };
+  for (const headers of [{ Accept: '*/*', 'Content-Type': 'application/json' }, { Accept: 'application/json', 'Content-Type': 'application/json' }, { Accept: '*/*', 'Content-Type': 'text/plain' }]) {
+    const res = await fetch('http://localhost:3203/mcp', { method: 'POST', headers: { ...headers, Authorization: `Bearer ${token}` }, body: JSON.stringify(call) });
+    assert.equal(res.status, 200);
+    const body = await res.json() as any;
+    assert.equal(body.id, 7);
+    assert.equal(body.result.structuredContent.dishes.length, 25);
+  }
+});
+
 test('camelCase and short argument names are understood', async () => {
   const { call } = await connectAs({ diet: 'nonveg', city: 'Bengaluru' });
   assert.equal((await call('add_to_cart', { dishId: 'D0001', qty: 2 })).data.cart.item_count, 2);

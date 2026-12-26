@@ -119,6 +119,22 @@ export function createMcpRoute(s: Services) {
         .json({ jsonrpc: '2.0', id: null, error: { code: -32001, message: 'Send Authorization: Bearer <token>. Get a token from your Twiggy profile or POST /api/eval/token.' } });
     }
   };
-  const serve = (req: Request, res: Response) => { tolerateArgNames(req.body); void node(req, res, req.body); };
+  /**
+   * The protocol wants clients to accept both JSON and event streams, and strict servers answer 406 to anyone else.
+   * A short script (Python requests, curl) does not send that header and should still get its answer, as plain JSON.
+   */
+  const serve = async (req: Request, res: Response) => {
+    tolerateArgNames(req.body);
+    if (req.method !== 'POST' || /text\/event-stream/i.test(req.headers.accept ?? '')) return void node(req, res, req.body);
+    const headers = new Headers({ 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' });
+    for (const [name, value] of Object.entries(req.headers)) if (name.startsWith('mcp-') && typeof value === 'string') headers.set(name, value);
+    const request = new globalThis.Request('http://twiggy.internal/mcp', { method: 'POST', headers, body: JSON.stringify(req.body ?? null) });
+    const answer = await handler.fetch(request, { authInfo: (req as any).auth });
+    const text = await answer.text();
+    res.status(answer.status);
+    if (!answer.headers.get('content-type')?.includes('text/event-stream')) return void (text ? res.type('application/json').send(text) : res.end());
+    const messages = [...text.matchAll(/^data: ?(.+)$/gm)].map((m) => JSON.parse(m[1]!) as Record<string, unknown>);
+    res.json(Array.isArray(req.body) ? messages : messages.find((m) => 'result' in m || 'error' in m) ?? messages[0]);
+  };
   return { authenticate, serve, localFetch, close: () => handler.close() };
 }

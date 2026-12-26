@@ -23,6 +23,7 @@ writeFileSync(`${fn}/.vc-config.json`, JSON.stringify({
 }, null, 2));
 writeFileSync(`${out}/config.json`, JSON.stringify({
   version: 3,
+  crons: [{ path: '/api/health', schedule: '30 3 * * *' }], // a free Supabase project is paused after a quiet week
   routes: [
     { src: '^/(?!api/|mcp).*$', continue: true, headers: {
       'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",

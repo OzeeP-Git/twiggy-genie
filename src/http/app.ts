@@ -47,6 +47,7 @@ export function createApp(s: Services, mcp: McpRoute, genie: Genie) {
   app.use(helmet({
     contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'"], connectSrc: ["'self'"], imgSrc: ["'self'", 'data:'], fontSrc: ["'self'", 'data:'], upgradeInsecureRequests: config.publicUrl.startsWith('https') ? [] : null } },
   }));
+  app.use('/mcp', express.json({ limit: '100kb', type: () => true })); // scripts do not always name the content type
   app.use(express.json({ limit: '100kb' }));
   const user = requireUser(s);
   const authLimit = limiter(20, 'Too many attempts. Wait a minute and try again.');
