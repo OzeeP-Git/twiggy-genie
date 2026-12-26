@@ -1,14 +1,39 @@
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import type { CartView } from '../services/cart.ts';
-import type { DishView } from '../services/catalogue.ts';
-import type { OrderView } from '../services/orders.ts';
 import type { ToolName } from '../mcp/schemas.ts';
+import { summarize } from '../mcp/summaries.ts';
+import type { CartView } from '../services/cart.ts';
+import type { DishView } from '../services/search.ts';
+import type { OrderView } from '../services/orders.ts';
+import type { MealPlan, PlanInput } from '../services/planner.ts';
 
 export interface Preview {
-  confirmation_id: string; expires_at: string; restaurant: { restaurant_id: string; name: string }; items: CartView['items']; total: number;
-  eta_minutes: number; deliver_to: string; over_budget: boolean; budget: number | null; requires_second_confirmation: boolean; warnings: string[];
+  confirmation_id: string;
+  expires_at: string;
+  restaurant: { restaurant_id: string; name: string };
+  items: CartView['items'];
+  total: number;
+  eta_minutes: number;
+  deliver_to: string;
+  usual_budget: number | null;
+  over_budget: boolean;
+  requires_second_confirmation: boolean;
+  second_confirmation_id: string | null;
+  checks: string[];
+  warnings: string[];
 }
-export interface Option extends Pick<DishView, 'dish_id' | 'name' | 'price' | 'eta_minutes' | 'veg_type' | 'spice_level' | 'rating' | 'restaurant_id' | 'restaurant_name'> {}
+export interface Option extends Pick<
+  DishView,
+  | 'dish_id'
+  | 'name'
+  | 'price'
+  | 'eta_minutes'
+  | 'veg_type'
+  | 'spice_level'
+  | 'rating'
+  | 'restaurant_id'
+  | 'restaurant_name'
+  | 'times_ordered'
+> {}
 
 /** Everything Genie remembers between turns. Stored with the conversation. */
 export interface ChatState {
@@ -22,33 +47,66 @@ export interface ChatState {
   /** Set when options were offered as replacements for a dish Genie picked itself. */
   picked: string | null;
   quantity: number | null;
-  asked: { kind: 'clarify'; turn: number; original: string } | { kind: 'raise_limit' | 'choose'; turn: number }
-    | { kind: 'replace'; dish_id: string; name: string; quantity: number; turn: number } | null;
+  /** The last meal planned for several people, so that "cheaper" or "the second one" can change it. */
+  group: { input: PlanInput; plans: Pick<MealPlan, 'restaurant_id' | 'restaurant_name' | 'total'>[] } | null;
+  asked:
+    | { kind: 'clarify'; turn: number; original: string }
+    | { kind: 'raise_limit' | 'choose' | 'plan'; turn: number }
+    | { kind: 'replace'; dish_id: string; name: string; quantity: number; turn: number }
+    | null;
   order_id: string | null;
 }
 export const newState = (): ChatState => ({
-  turn: 0, limits: {}, exclude_allergens: [], veg_only: false, pending: null, options: [], picked: null, quantity: null, asked: null, order_id: null,
+  turn: 0,
+  limits: {},
+  exclude_allergens: [],
+  veg_only: false,
+  pending: null,
+  options: [],
+  picked: null,
+  quantity: null,
+  group: null,
+  asked: null,
+  order_id: null,
 });
 
 export type Part =
-  | { type: 'tool'; name: string; args: Record<string, unknown>; ok: boolean; summary: string; ms: number; blocked_by?: 'genie' }
+  | {
+      type: 'tool';
+      name: string;
+      args: Record<string, unknown>;
+      ok: boolean;
+      summary: string;
+      ms: number;
+      blocked_by?: 'genie';
+    }
   | { type: 'preview'; preview: Preview; second?: boolean }
   | { type: 'options'; options: Option[] }
+  | { type: 'plans'; plans: MealPlan[]; people: number; in_cart: string | null }
   | { type: 'order'; order: OrderView }
   | { type: 'chips'; chips: string[] };
-export type Emit = (event: { type: 'tool_start'; name: string } | { type: 'text'; delta: string } | { type: 'cart'; cart: CartView } | Part) => void;
+export type Emit = (
+  event:
+    { type: 'tool_start'; name: string } | { type: 'text'; delta: string } | { type: 'cart'; cart: CartView } | Part,
+) => void;
 
-export interface ToolError { code: string; message: string; [key: string]: unknown }
+export interface ToolError {
+  code: string;
+  message: string;
+  [key: string]: unknown;
+}
 export type ToolResult<T> = { ok: true; data: T } | { ok: false; error: ToolError };
 
 type Fetch = (url: string | URL, init?: RequestInit) => Promise<Response>;
 /** Genie's only way to touch Twiggy: the same MCP endpoint every other assistant uses. MCP_URL points it at another server. */
 export async function connectMcp(token: string, localFetch: Fetch) {
   const client = new Client({ name: 'genie', version: '1.0.0' }, { versionNegotiation: { mode: 'auto' } });
-  await client.connect(new StreamableHTTPClientTransport(new URL(process.env.MCP_URL || 'http://twiggy.internal/mcp'), {
-    ...(process.env.MCP_URL ? {} : { fetch: localFetch }),
-    requestInit: { headers: { Authorization: `Bearer ${token}` } },
-  }));
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL(process.env.MCP_URL || 'http://twiggy.internal/mcp'), {
+      ...(process.env.MCP_URL ? {} : { fetch: localFetch }),
+      requestInit: { headers: { Authorization: `Bearer ${token}` } },
+    }),
+  );
   return client;
 }
 
@@ -69,28 +127,37 @@ export class Toolbox {
   private readonly emit: Emit;
   private readonly userAgreed: boolean;
   constructor(client: Client, state: ChatState, emit: Emit, userAgreed: boolean) {
-    this.client = client; this.state = state; this.emit = emit; this.userAgreed = userAgreed;
+    this.client = client;
+    this.state = state;
+    this.emit = emit;
+    this.userAgreed = userAgreed;
   }
 
   private constrain(name: ToolName, args: Record<string, any>): Record<string, unknown> {
     const { limits, exclude_allergens, veg_only } = this.state;
     const out: Record<string, any> = Object.fromEntries(Object.entries(args).filter(([, value]) => value !== null)); // models send null for "not given"
-    if (['search_restaurants', 'get_menu', 'add_to_cart', 'preview_order'].includes(name)) {
+    if (['search_restaurants', 'get_menu', 'plan_group_meal', 'add_to_cart', 'preview_order'].includes(name)) {
       const all = [...new Set([...(args.exclude_allergens ?? []), ...exclude_allergens])];
-      if (all.length) out.exclude_allergens = all; else delete out.exclude_allergens;
+      if (all.length) out.exclude_allergens = all;
+      else delete out.exclude_allergens;
     }
-    if (veg_only && ['search_restaurants', 'get_menu', 'add_to_cart'].includes(name)) out.veg_only = true;
-    if (name === 'search_restaurants') {
-      if (limits.max_total != null) out.max_price = Math.min(args.max_price ?? Infinity, limits.max_total);
+    if (veg_only && ['search_restaurants', 'get_menu', 'plan_group_meal', 'add_to_cart'].includes(name)) {
+      out.veg_only = true;
+    }
+    if (name === 'search_restaurants' || name === 'plan_group_meal') {
+      if (limits.max_total != null) out.max_total = Math.min(args.max_total ?? Infinity, limits.max_total);
       if (limits.max_eta != null) out.max_eta_minutes = Math.min(args.max_eta_minutes ?? Infinity, limits.max_eta);
     }
+    // The cart holds the previous plan, which the new one is meant to replace.
+    if (name === 'plan_group_meal' && this.state.group && out.add_best_to_cart) out.replace_cart = true;
     if (name === 'preview_order') {
       delete out.max_total;
       if (limits.max_total != null) out.max_total = limits.max_total;
     }
     if (name === 'place_order') {
       const pending = this.state.pending;
-      delete out.second_confirmation_id; delete out.accept_over_budget;
+      delete out.second_confirmation_id;
+      delete out.accept_over_budget;
       if (pending?.second_id) out.second_confirmation_id = pending.second_id;
       if (pending?.over_budget) out.accept_over_budget = true;
     }
@@ -100,11 +167,28 @@ export class Toolbox {
   private gate(name: ToolName, args: Record<string, unknown>): ToolError | null {
     if (name !== 'place_order') return null;
     const { pending, turn } = this.state;
-    if (!pending) return { code: 'NO_PREVIEW', message: 'There is no preview waiting for an answer. Call preview_order, show it, and stop.' };
-    if (pending.turn < turn - 1) return { code: 'STALE_PREVIEW', message: 'That preview is not what the user was just asked about. Call preview_order again, show it, and stop.' };
-    if (pending.turn >= turn) return { code: 'WAIT_FOR_USER', message: 'The user has not seen this preview yet. Stop and wait for their reply.' };
-    if (!this.userAgreed) return { code: 'NO_CLEAR_YES', message: 'The user has not clearly said yes in their latest message. Ask them.' };
-    if (args.confirmation_id !== pending.id) return { code: 'WRONG_CONFIRMATION', message: 'That is not the confirmation id of the preview the user agreed to.' };
+    if (!pending)
+      return {
+        code: 'NO_PREVIEW',
+        message: 'There is no preview waiting for an answer. Call preview_order, show it, and stop.',
+      };
+    if (pending.turn < turn - 1)
+      return {
+        code: 'STALE_PREVIEW',
+        message: 'That preview is not what the user was just asked about. Call preview_order again, show it, and stop.',
+      };
+    if (pending.turn >= turn)
+      return {
+        code: 'WAIT_FOR_USER',
+        message: 'The user has not seen this preview yet. Stop and wait for their reply.',
+      };
+    if (!this.userAgreed)
+      return { code: 'NO_CLEAR_YES', message: 'The user has not clearly said yes in their latest message. Ask them.' };
+    if (args.confirmation_id !== pending.id)
+      return {
+        code: 'WRONG_CONFIRMATION',
+        message: 'That is not the confirmation id of the preview the user agreed to.',
+      };
     return null;
   }
 
@@ -122,50 +206,76 @@ export class Toolbox {
       if (!response.isError) result = { ok: true, data: response.structuredContent };
       else {
         let error: ToolError;
-        try { error = JSON.parse(text).error; } catch { error = { code: 'INVALID_INPUT', message: text }; }
+        try {
+          error = JSON.parse(text).error;
+        } catch {
+          error = { code: 'INVALID_INPUT', message: text };
+        }
         result = { ok: false, error };
       }
     }
-    this.remember(name, result);
+    this.remember(name, args, result);
     this.emit({
-      type: 'tool', name, args, ok: result.ok, ms: Math.round(performance.now() - started),
-      summary: result.ok ? summarize(name, result.data) : result.error.message, ...(blocked ? { blocked_by: 'genie' as const } : {}),
+      type: 'tool',
+      name,
+      args,
+      ok: result.ok,
+      ms: Math.round(performance.now() - started),
+      summary: result.ok ? summarize(name, result.data) : result.error.message,
+      ...(blocked ? { blocked_by: 'genie' as const } : {}),
     });
     if (result.ok && result.data.cart) this.emit({ type: 'cart', cart: result.data.cart });
     if (name === 'preview_order' && result.ok) this.emit({ type: 'preview', preview: result.data });
+    if (name === 'plan_group_meal' && result.ok && result.data.plans.length > 1) {
+      const { plans, people, cart } = result.data;
+      this.emit({ type: 'plans', plans, people, in_cart: cart?.restaurant?.restaurant_id ?? null });
+    }
     if (result.ok && result.data.order) this.emit({ type: 'order', order: result.data.order });
     return result;
   }
 
-  private remember(name: ToolName, result: ToolResult<any>) {
+  private remember(name: ToolName, args: Record<string, unknown>, result: ToolResult<any>) {
     const s = this.state;
     if (result.ok) {
       if (result.data.cart) this.cart = result.data.cart;
-      if (name === 'add_to_cart' || name === 'update_cart_item') { s.pending = null; this.preview = null; this.dirty = true; }
+      if (name === 'plan_group_meal' && result.data.plans.length) {
+        const { guests, query, cuisine, min_spice, max_spice } = args as unknown as PlanInput;
+        // Taking one of the plans leaves the others on the table. Money and time limits live in the state, not here.
+        const plans = args.restaurant_id && s.group ? s.group.plans : result.data.plans;
+        s.group = { input: { guests, query, cuisine, min_spice, max_spice }, plans: plans.map(brief) };
+        s.options = [];
+      }
+      if (name === 'add_to_cart' || name === 'update_cart_item' || (name === 'plan_group_meal' && result.data.cart)) {
+        s.pending = null;
+        this.preview = null;
+        this.dirty = true;
+        if ((name === 'add_to_cart' && args.replace_cart) || !this.cart?.items.length) s.group = null;
+      }
       if (name === 'preview_order') {
-        this.preview = result.data; this.dirty = false;
-        s.pending = { id: result.data.confirmation_id, total: result.data.total, turn: s.turn, over_budget: result.data.over_budget };
+        this.preview = result.data;
+        this.dirty = false;
+        s.pending = {
+          id: result.data.confirmation_id,
+          total: result.data.total,
+          turn: s.turn,
+          over_budget: result.data.over_budget,
+          // They already said yes to this very cart once, so the next yes is the second.
+          ...(result.data.second_confirmation_id ? { second_id: result.data.second_confirmation_id } : {}),
+        };
       }
       if (name === 'place_order') {
         const { exclude_allergens } = s;
         Object.assign(s, newState(), { turn: s.turn, exclude_allergens, order_id: result.data.order.order_id });
-        this.order = result.data.order; this.cart = null; this.dirty = false;
+        this.order = result.data.order;
+        this.cart = null;
+        this.dirty = false;
       }
     } else if (name === 'place_order' && s.pending) {
-      if (result.error.code === 'SECOND_CONFIRMATION_REQUIRED') Object.assign(s.pending, { second_id: result.error.second_confirmation_id, turn: s.turn });
+      if (result.error.code === 'SECOND_CONFIRMATION_REQUIRED')
+        Object.assign(s.pending, { second_id: result.error.second_confirmation_id, turn: s.turn });
       else if (/^(CONFIRMATION|CART_|ALLERGEN|DIET|RESTAURANT)/.test(result.error.code)) s.pending = null;
     }
   }
 }
 
-function summarize(name: ToolName, d: any): string {
-  switch (name) {
-    case 'search_restaurants': return d.total_matching_dishes ? `${d.total_matching_dishes} dishes in ${d.restaurants.length} restaurants` : 'Nothing fits';
-    case 'get_menu': return `${d.restaurant.name}: ${d.dishes.filter((x: any) => x.can_order).length} of ${d.dishes.length} dishes allowed`;
-    case 'add_to_cart': return `Added ${d.added.quantity} × ${d.added.name}`;
-    case 'update_cart_item': case 'view_cart': return `${d.cart.item_count} items, ₹${d.cart.total}`;
-    case 'preview_order': return `₹${d.total}, about ${d.eta_minutes} min`;
-    case 'place_order': case 'track_order': case 'cancel_order': return `${d.order.order_id}: ${d.order.status}`;
-    case 'get_profile': return `${d.diet}, ${d.allergens.length ? `avoids ${d.allergens.join(', ')}` : 'no allergies'}, ${d.city}`;
-  }
-}
+const brief = ({ restaurant_id, restaurant_name, total }: MealPlan) => ({ restaurant_id, restaurant_name, total });
