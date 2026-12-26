@@ -159,5 +159,5 @@ The [Dockerfile](Dockerfile) runs the same app as one long-lived server anywhere
 - **Delivery time** = slowest dish in the cart + distance × 1.3 at 25 km/h. An address without a pin counts as the city centre.
 - **Over the saved budget** is allowed after the user is told. Over a limit stated in the chat is refused until they raise it.
 - **Unlabelled allergies** such as sesame are matched on dish names, and the preview tells the user to check with the restaurant.
-- **Spending guard**: after 1,500 chat turns in a day Genie switches to the rules engine, so a public link cannot run up a model bill. Change it with `LLM_DAILY_TURNS`.
+- **Spending guard**: after 500 model-backed chat turns in a day Genie switches to the rules engine, so a public link cannot run up a model bill. Change it with `LLM_DAILY_TURNS`.
 - **Simulated time**: an order is delivered in 3 minutes. Change it with `SIM_STEP_SECONDS`.

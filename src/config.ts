@@ -21,7 +21,7 @@ export const config = {
   simStepSeconds: num('SIM_STEP_SECONDS', 30),
   confirmationTtlSeconds: num('CONFIRMATION_TTL_SECONDS', 600),
   /** Chat turns per day that may use the paid model, for everyone together. After that Genie runs on its rules engine. */
-  llmDailyTurns: num('LLM_DAILY_TURNS', 1500),
+  llmDailyTurns: num('LLM_DAILY_TURNS', 500),
   serverless: Boolean(process.env.VERCEL),
   weatherEnabled: process.env.WEATHER_ENABLED !== 'false',
 };
