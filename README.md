@@ -145,10 +145,10 @@ Also included from the good-to-have list: streaming with a tool trace, "my usual
 
 ## Deploy on Vercel and Supabase
 
-Both free plans are enough. [scripts/build-vercel.mjs](scripts/build-vercel.mjs) turns the project into static files and one streaming function in Mumbai.
+Both free plans are enough. [scripts/build-vercel.mjs](scripts/build-vercel.mjs) turns the project into static files and one streaming function in Washington (`iad1`).
 
 1. In Vercel, import this repository. The settings come from [vercel.json](vercel.json).
-2. In the project, open Storage, create a **Supabase** database in Mumbai and connect it. This sets `POSTGRES_URL`.
+2. In the project, open Storage, create a **Supabase** database in Washington (`us-east-1`) and connect it. For another region, change `regions` in the build script to match. This sets `POSTGRES_URL`.
 3. Under Settings, Environment Variables, add `OPENAI_API_KEY`.
 4. Redeploy.
 

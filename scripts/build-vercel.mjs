@@ -18,7 +18,8 @@ await build({
 for (const file of ['dishes.json', 'restaurants.json']) cpSync(`data/${file}`, `${fn}/data/${file}`);
 writeFileSync(`${fn}/package.json`, '{"type":"module"}');
 writeFileSync(`${fn}/.vc-config.json`, JSON.stringify({
-  runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, supportsResponseStreaming: true, maxDuration: 300, regions: ['bom1'],
+  // Same region as the Supabase database (Washington, us-east-1): one request makes several queries, so distance to the database matters most.
+  runtime: 'nodejs22.x', handler: 'index.mjs', launcherType: 'Nodejs', shouldAddHelpers: false, supportsResponseStreaming: true, maxDuration: 300, regions: ['iad1'],
 }, null, 2));
 writeFileSync(`${out}/config.json`, JSON.stringify({
   version: 3,
