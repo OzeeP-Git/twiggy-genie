@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { config } from '../config.ts';
+import { acquire, giveBack } from './acquire.ts';
 import { SCHEMA_VERSION, schema, TABLES } from './schema.ts';
 import { supabaseCa } from './supabase-ca.ts';
 
@@ -24,25 +25,34 @@ async function connectPostgres(url: string): Promise<Db> {
   const pool = new pg.Pool({
     connectionString: target.toString(), ...(supabase ? { ssl: { ca: supabaseCa } } : {}),
     // Serverless instances come and go: keep few connections and let them close quickly.
-    max: config.serverless ? 4 : 10, idleTimeoutMillis: config.serverless ? 5_000 : 30_000, connectionTimeoutMillis: 10_000,
+    max: config.serverless ? 4 : 10, idleTimeoutMillis: config.serverless ? 5_000 : 30_000, connectionTimeoutMillis: 3_000, keepAlive: true, // see acquire() for the retries
   });
   pool.on('error', (error) => console.error('postgres pool:', error.message));
+  const use = async <T>(work: (client: import('pg').PoolClient) => Promise<T>): Promise<T> => {
+    const client = await acquire<import('pg').PoolClient>(pool, { dropStale: config.serverless });
+    try {
+      const result = await work(client);
+      giveBack(client);
+      return result;
+    } catch (error) {
+      giveBack(client, error);
+      throw error;
+    }
+  };
+  const on = (client: import('pg').PoolClient): Queryable => ({ query: async <T extends Row>(sql: string, params: unknown[] = []) => (await client.query(sql, params)).rows as T[] });
   return {
-    query: async <T extends Row>(sql: string, params: unknown[] = []) => (await pool.query(sql, params)).rows as T[],
-    async tx(fn) {
-      const client = await pool.connect();
+    query: (sql, params) => use((client) => on(client).query(sql, params)),
+    tx: (fn) => use(async (client) => {
       try {
         await client.query('begin');
-        const result = await fn({ query: async <T extends Row>(sql: string, params: unknown[] = []) => (await client.query(sql, params)).rows as T[] });
+        const result = await fn(on(client));
         await client.query('commit');
         return result;
       } catch (error) {
         await client.query('rollback').catch(() => {});
         throw error;
-      } finally {
-        client.release();
       }
-    },
+    }),
     close: () => pool.end(),
   };
 }
