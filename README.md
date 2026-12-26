@@ -100,6 +100,8 @@ Every intent gets a new user, a real chat over HTTP and a simulated person who a
 | Date, target, parallel tasks | 2026-12-26, local, 5 | 2026-12-26, local, 6 |
 <!-- evals:end -->
 
+The median turn is fast because a plain yes and an obvious clarifying question are handled in code. Turns that use the model usually take 1.5 to 3 seconds.
+
 16 of the 40 cannot be met literally. Pune has no paneer biryani, every Chinese dish contains soy, and "Spice House 7" does not exist. Those pass only if Genie says so, offers something safe, and adds nothing unasked.
 
 **First runs, before any tuning, are the fairer number.** The table above is the latest run, after fixing what earlier runs exposed. The model's first run on these 40 passed **35**, and results move by a task or two between runs because a model does not answer the same way every time. The rules engine was written with these intents in view, so its score says little about new phrasing.
@@ -115,7 +117,7 @@ Every intent gets a new user, a real chat over HTTP and a simulated person who a
 
 No run of either engine, first or latest, broke a constraint: no allergen, diet, closed-restaurant, address or budget violation, and no order without a yes. The rules engine fails by asking or by offering alternatives, never by ordering something wrong, which is why it is a safe fallback. Three scenarios asked for something no open restaurant sells and were corrected after the rules engine's first run. All transcripts are in [evals/results](evals/results).
 
-**Model choice.** `gpt-6-luna` is OpenAI's low-cost model for focused, high-volume work, run here at low reasoning effort. Larger models cost ten times more or above, and the remaining failures were not ones a larger model was needed for.
+**Model choice.** `gpt-6-luna` is OpenAI's low-cost model for focused, high-volume work, run here at low reasoning effort. Larger models cost ten times more or above and were not tested, because the low-cost one reached these scores.
 
 ### Failures and what changed
 
