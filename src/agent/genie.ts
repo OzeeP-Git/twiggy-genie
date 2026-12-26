@@ -1,0 +1,259 @@
+import { randomUUID } from 'node:crypto';
+import type { ModelMessage } from 'ai';
+import type { Services } from '../services/index.ts';
+import { config } from '../config.ts';
+import type { McpRoute } from '../mcp/server.ts';
+import { AppError } from '../domain/errors.ts';
+import { overlap, tokens } from '../domain/text.ts';
+import { understand, type Understanding } from './language.ts';
+import { clarify, type Question } from './policy.ts';
+import { runLlm, type LlmConfig, type Usage } from './llm.ts';
+import { runRules, takeOption, type TurnContext } from './rules.ts';
+import { connectMcp, newState, Toolbox, type ChatState, type Emit, type Part } from './toolbox.ts';
+
+export type EngineName = 'llm' | 'rules';
+export interface TurnResult {
+  reply: string; parts: Part[]; engine: EngineName; fell_back: boolean; asked_question: boolean;
+  tool_calls: number; latency_ms: number; usage: Usage;
+}
+
+/**
+ * One chat turn. The fixed frame around whichever engine is thinking:
+ *   read limits from the user's words → handle a plain yes in code → ask if it is ambiguous →
+ *   let the engine act → if the cart changed, preview it and ask for a yes.
+ * Ordering is therefore a property of this function, not of a prompt.
+ */
+export class Genie {
+  private readonly services: Services;
+  readonly llm: LlmConfig | null;
+  private readonly mcp: McpRoute;
+  constructor(services: Services, mcp: McpRoute, llm: LlmConfig | null) { this.services = services; this.mcp = mcp; this.llm = llm; }
+
+  /** One turn at a time per conversation, across all instances. Expires by itself if an instance dies mid-turn. */
+  private async claim(conversationId: string) {
+    const rows = await this.services.db.query(
+      `update conversations set busy_until = now() + interval '90 seconds' where id = $1 and (busy_until is null or busy_until < now()) returning id`, [conversationId]);
+    if (!rows.length) throw new AppError('RATE_LIMITED', 'I am still working on your last message.');
+  }
+
+  /** Counts this turn against the shared daily allowance for the paid model. */
+  private async mayUseLlm() {
+    const [row] = await this.services.db.query<{ turns: number }>(
+      `insert into llm_usage (day, turns) values ((now() at time zone 'Asia/Kolkata')::date, 1) on conflict (day) do update set turns = llm_usage.turns + 1 returning turns`);
+    return row!.turns <= config.llmDailyTurns;
+  }
+
+  async conversation(userId: string, fresh = false) {
+    const [row] = fresh ? [] : await this.services.db.query('select id, state from conversations where user_id = $1 order by created_at desc limit 1', [userId]);
+    if (row) return { id: row.id as string, state: { ...newState(), ...row.state } as ChatState };
+    const id = randomUUID();
+    await this.services.db.query('insert into conversations (id, user_id) values ($1, $2)', [id, userId]);
+    return { id, state: newState() };
+  }
+
+  messages(conversationId: string, limit = 60) {
+    return this.services.db.query(
+      'select * from (select id, role, content, parts, created_at from messages where conversation_id = $1 order by id desc limit $2) m order by id', [conversationId, limit]);
+  }
+
+  async turn(input: { userId: string; token: string; text: string; engine?: EngineName; emit: (e: Parameters<Emit>[0]) => void }): Promise<TurnResult> {
+    const started = performance.now();
+    const conversation = await this.conversation(input.userId);
+    await this.claim(conversation.id);
+    const state = conversation.state;
+    let client: Awaited<ReturnType<typeof connectMcp>> | undefined;
+    try {
+      const history = await this.messages(conversation.id, 12);
+      state.turn++;
+      const u = understand(input.text);
+      absorb(state, u);
+
+      const parts: Part[] = [];
+      let reply = '';
+      const emit: Emit = (event) => {
+        if (event.type === 'text') reply += event.delta;
+        else if (event.type !== 'tool_start' && event.type !== 'cart') parts.push(event);
+        input.emit(event);
+      };
+      const say = (english: string, hinglish?: string) => {
+        const text = u.hindi && hinglish ? hinglish : english;
+        emit({ type: 'text', delta: text });
+      };
+      const line: TurnContext['say'] = (english, hinglish) => { if (reply) say('\n\n'); say(english, hinglish); };
+
+      client = await connectMcp(input.token, this.mcp.localFetch);
+      const box = new Toolbox(client, state, emit, u.looksAffirmative);
+      const ctx: TurnContext = { u, box, emit, say };
+      let engine: EngineName = this.llm && input.engine !== 'rules' ? 'llm' : 'rules';
+      let usage: Usage = { input_tokens: 0, output_tokens: 0, cost_usd: 0 }, fell_back = false, question: Question | null = null;
+
+      const handled = u.plainYes ? await this.agree(ctx, line) : await this.newAllergy(ctx, line);
+      if (!handled) {
+        const resumed = await this.resume(ctx);
+        question = resumed ? null : await this.ambiguous(ctx);
+        if (question) {
+          state.asked = { kind: 'clarify', turn: state.turn, original: u.text };
+          if (u.quantity) state.quantity = u.quantity;
+          line(question.question);
+          emit({ type: 'chips', chips: question.chips });
+        } else if (engine === 'rules' || resumed) await runRules({ ...ctx, say: line });
+        else if (!(await this.mayUseLlm())) { engine = 'rules'; await runRules({ ...ctx, say: line }); }
+        else {
+          try {
+            usage = await runLlm(ctx, this.llm!, client, history.map((m): ModelMessage => ({ role: m.role, content: m.content })));
+          } catch (error) {
+            console.error('llm failed, using rules:', (error as Error).message);
+            fell_back = true;
+            if (!box.dirty && !box.order) await runRules({ ...ctx, say: line });
+          }
+        }
+        await this.finish(ctx, line, reply);
+      }
+      if (!box.order && /\b(order (?:has been|is|was)? ?(?:placed|confirmed)|placed (?:your|the) order|order (?:ho gaya|place ho gaya))\b/i.test(reply) && !u.intent.match(/track|cancel/)) {
+        line('To be clear, nothing has been ordered yet.');
+      }
+      if (!reply) line('Sorry, I did not get that. What would you like to eat?');
+
+      const result: TurnResult = {
+        reply, parts, engine: fell_back ? 'rules' : engine, fell_back, asked_question: question !== null || (/\?\s*$/.test(reply) && !box.order),
+        tool_calls: box.calls, latency_ms: Math.round(performance.now() - started), usage,
+      };
+      await this.services.db.tx(async (q) => {
+        await q.query('update conversations set state = $2 where id = $1', [conversation.id, JSON.stringify(state)]);
+        await q.query(`insert into messages (conversation_id, role, content) values ($1, 'user', $2)`, [conversation.id, input.text]);
+        await q.query(`insert into messages (conversation_id, role, content, parts) values ($1, 'assistant', $2, $3)`, [conversation.id, reply, JSON.stringify(parts)]);
+      });
+      return result;
+    } finally {
+      await this.services.db.query('update conversations set busy_until = null where id = $1', [conversation.id]).catch(() => {});
+      await client?.close().catch(() => {});
+    }
+  }
+
+  /** "Wait, my friend is allergic to dairy": not an order, but the cart has to be checked again before anything else. */
+  private async newAllergy(ctx: TurnContext, say: TurnContext['say']): Promise<boolean> {
+    const { u, box, emit } = ctx;
+    const onlyThat = u.intent === 'order' && u.exclude_allergens.length > 0 && !u.food.length && !u.cuisine && !u.restaurant && !u.jain && !u.vegan && !u.light && !u.cheap && !u.meal
+      && u.max_total == null && u.max_price == null && u.max_eta == null && u.min_spice == null && !/\b(food|something|anything|order)\b/.test(u.text);
+    if (!onlyThat) return false;
+    const avoid = u.exclude_allergens.map((a) => a.replace(/_/g, ' ')).join(' or ');
+    say(`Noted, no ${avoid} from here on.`, `Theek hai, ab se ${avoid} nahi.`);
+    const cart = await box.call('view_cart');
+    if (!cart.ok || !cart.data.cart.items.length) { say('What would you like to eat?', 'Kya khana hai?'); return true; }
+    const preview = await box.call('preview_order');
+    if (preview.ok) await this.finish(ctx, say, '');
+    else {
+      box.state.pending = null;
+      say(preview.error.message);
+      emit({ type: 'chips', chips: ['Swap it for something else', 'Remove it'] });
+    }
+    return true;
+  }
+
+  /** The user said yes and nothing else. Work out to what, and do exactly that. */
+  private async agree(ctx: TurnContext, say: TurnContext['say']): Promise<boolean> {
+    const { box, emit } = ctx;
+    const state = box.state;
+    // A yes answers the question just asked. An older preview must be shown again before it counts.
+    if (state.pending?.turn === state.turn - 1) { await this.place(ctx, say); return true; }
+    const asked = state.asked?.turn === state.turn - 1 ? state.asked : null;
+    if (asked?.kind === 'replace') {
+      const added = await box.call('add_to_cart', { dish_id: asked.dish_id, quantity: asked.quantity, replace_cart: true });
+      say(added.ok ? `New cart started with ${asked.name}.` : added.error.message);
+      state.asked = null; state.quantity = null; state.options = [];
+    } else if (asked?.kind === 'raise_limit') {
+      delete state.limits.max_total; state.asked = null; box.dirty = true;
+    } else if (state.options.length === 1) await takeOption({ ...ctx, say }, state.options[0]!);
+    else if (state.options.length > 1 && (!state.picked || asked?.kind === 'choose')) {
+      say('Which one?', 'Kaunsa wala?');
+      emit({ type: 'options', options: state.options });
+    } else {
+      const cart = await box.call('view_cart');
+      if (cart.ok && cart.data.cart.items.length) box.dirty = true;
+      else say('There is nothing to confirm yet. What would you like to eat?', 'Abhi confirm karne ko kuch nahi hai. Kya khana hai?');
+    }
+    await this.finish(ctx, say, '');
+    return true;
+  }
+
+  private async place(ctx: TurnContext, say: TurnContext['say']) {
+    const { box, emit } = ctx;
+    const { id, total } = box.state.pending!;
+    const result = await box.call('place_order', { confirmation_id: id });
+    if (result.ok) {
+      const o = result.data.order;
+      return say(`Done! ${o.order_id} is with ${o.restaurant.name}: ₹${o.total.toLocaleString('en-IN')}, about ${o.eta_minutes} minutes. I will post updates here.`,
+        `Ho gaya! ${o.order_id}, ${o.restaurant.name} se: ₹${o.total}, lagbhag ${o.eta_minutes} minute. Updates yahin milenge.`);
+    }
+    if (result.error.code === 'SECOND_CONFIRMATION_REQUIRED') {
+      say(`This is a big one: ₹${total.toLocaleString('en-IN')}, above ₹2,000. Please confirm once more. Shall I place it?`, `Ye bada order hai: ₹${total.toLocaleString('en-IN')}, ₹2,000 se upar. Ek baar aur confirm kar do, order karu?`);
+      return emit({ type: 'chips', chips: ['Yes, place it', 'No, change it'] });
+    }
+    say(result.error.message.replace(/ Call preview_order.*$/, '') + ' Here is the latest.');
+    box.dirty = true;
+    await this.finish(ctx, say, '');
+  }
+
+  /** The user answered "which one?". Replay the original edit, now that we know what it was about. */
+  private async resume(ctx: TurnContext): Promise<boolean> {
+    const { u, box } = ctx;
+    const asked = box.state.asked;
+    if (asked?.kind !== 'clarify' || asked.turn !== box.state.turn - 1 || u.intent !== 'order') return false;
+    const original = understand(asked.original);
+    if (!['quantity', 'more', 'swap', 'refine', 'remove'].includes(original.intent)) return false;
+    const cart = await box.call('view_cart');
+    if (!cart.ok || !cart.data.cart.items.some((i: { name: string }) => overlap(tokens(u.text), tokens(i.name)) > 0)) return false;
+    Object.assign(u, original, { target: tokens(u.text), hindi: u.hindi });
+    box.state.quantity = null;
+    return true;
+  }
+
+  private async ambiguous({ u, box }: TurnContext): Promise<Question | null> {
+    const state = box.state;
+    if (['quantity', 'more', 'swap', 'refine', 'remove'].includes(u.intent)) {
+      const cart = await box.call('view_cart');
+      return clarify(u, cart.ok ? cart.data.cart : { items: [] }, false);
+    }
+    return clarify(u, { items: [] }, state.asked?.kind === 'clarify' && state.asked.turn === state.turn - 1);
+  }
+
+  /** Whatever changed the cart, the turn ends with a real preview and a question. */
+  private async finish({ box, emit }: TurnContext, say: TurnContext['say'], engineReply: string) {
+    if (box.order) return;
+    if (!box.dirty) {
+      if (box.preview && !engineReply.includes('?')) say('Shall I place it?', 'Order kar du?');
+      return;
+    }
+    if (box.cart && !box.cart.items.length) return;
+    const result = await box.call('preview_order');
+    if (!result.ok) {
+      if (result.error.code === 'BUDGET_EXCEEDED') {
+        box.state.asked = { kind: 'raise_limit', turn: box.state.turn };
+        say(`That brings it to ₹${Number(result.error.total).toLocaleString('en-IN')}, over the ₹${result.error.max_total} limit you gave me. Is that okay, or should I find something cheaper?`, `Total ₹${result.error.total} ho gaya, aapki limit ₹${result.error.max_total} thi. Chalega, ya kuch sasta dhundu?`);
+        return emit({ type: 'chips', chips: ['Yes, that is fine', 'Something cheaper'] });
+      }
+      if (result.error.code !== 'CART_EMPTY') say(result.error.message);
+      return;
+    }
+    const p = box.preview!;
+    // Do not read the order back twice when the engine has just named everything in it.
+    const alreadyNamed = p.items.length === 1 && engineReply.includes(p.items[0]!.name);
+    const summary = p.items.map((i) => `${i.quantity} × ${i.name}`).join(', ');
+    const notes = [p.over_budget ? ` That is ₹${(p.total - p.budget!).toLocaleString('en-IN')} over your usual ₹${p.budget} budget.` : '', ...p.warnings.filter((w) => w.startsWith('Restaurants do not label')).map((w) => ` ${w.replace('The user should', 'Please')}`)].join('');
+    say(`${alreadyNamed ? (p.items[0]!.quantity > 1 ? `${p.items[0]!.quantity} portions come to` : 'Total') : `${summary} from ${p.restaurant.name}:`} ₹${p.total.toLocaleString('en-IN')}, about ${p.eta_minutes} minutes to ${p.deliver_to}.${notes} Shall I place it?`,
+      `${alreadyNamed ? 'Total' : `${p.restaurant.name} se ${summary}:`} ₹${p.total.toLocaleString('en-IN')}, lagbhag ${p.eta_minutes} minute.${notes} Order kar du?`);
+  }
+}
+
+/** Limits and allergies come from the user's own words and stay in force until they change them. */
+function absorb(state: ChatState, u: Understanding) {
+  const fresh = u.intent === 'order' && (u.food.length > 0 || u.unknown.length > 0 || u.cuisine !== null || u.restaurant !== null);
+  if (fresh) { delete state.limits.min_spice; delete state.limits.max_spice; }
+  if (u.max_total != null) state.limits.max_total = u.max_total;
+  if (u.max_eta != null) state.limits.max_eta = u.max_eta;
+  if (u.intent === 'order' && u.min_spice != null) state.limits.min_spice = u.min_spice;
+  if (u.intent === 'order' && u.max_spice != null) state.limits.max_spice = u.max_spice;
+  state.exclude_allergens = [...new Set([...state.exclude_allergens, ...u.exclude_allergens])];
+  if (u.veg_only) state.veg_only = true;
+  else if (/\bnon[- ]?veg\b|\bchicken\b|\bmutton\b|\bfish\b|\bprawn/.test(u.text)) state.veg_only = false;
+}

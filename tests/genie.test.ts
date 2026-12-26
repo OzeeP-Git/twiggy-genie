@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+import { simulateReadableStream } from 'ai';
+import { MockLanguageModelV4 } from 'ai/test';
+import { startServer } from '../evals/server.ts';
+
+type Step = { text?: string; calls?: [name: string, args: object][] } | 'fail';
+const script: Step[] = [];
+const prompts: string[] = [];
+/** A model that does exactly what the test tells it to, including things no model should do. */
+const model = new MockLanguageModelV4({
+  doStream: async (options) => {
+    prompts.push(JSON.stringify(options.prompt));
+    const step = script.shift() ?? { text: 'Okay.' };
+    if (step === 'fail') throw new Error('429 rate limited');
+    return {
+      stream: simulateReadableStream({
+        chunks: [
+          ...(step.text ? [{ type: 'text-start' as const, id: 't' }, { type: 'text-delta' as const, id: 't', delta: step.text }, { type: 'text-end' as const, id: 't' }] : []),
+          ...(step.calls ?? []).map(([toolName, args], i) => ({ type: 'tool-call' as const, toolCallId: `c${prompts.length}_${i}`, toolName, input: JSON.stringify(args) })),
+          { type: 'finish' as const, finishReason: { unified: step.calls ? 'tool-calls' as const : 'stop' as const, raw: undefined }, usage: { inputTokens: { total: 100, noCache: 100, cacheRead: undefined, cacheWrite: undefined }, outputTokens: { total: 10, text: 10, reasoning: undefined } } },
+        ],
+      }),
+    };
+  },
+});
+const server = await startServer(3204, {}, { provider: 'mock', modelId: 'mock', model, price: { input: 1, output: 1 } });
+const { api, chat, getToken } = await import('../evals/client.ts');
+after(() => server.stop());
+const profile = { diet: 'nonveg', allergens: ['peanut'], city: 'Bengaluru', budget: 1500 };
+const orders = async (token: string) => (await api(token, 'GET', '/api/orders')).body.orders;
+
+test('the turn always ends in a preview, and yes is handled without the model', async () => {
+  const token = await getToken(profile);
+  script.push({ calls: [['add_to_cart', { dish_id: 'D0001' }]] }, { text: 'Added a Mysore Masala Dosa.' });
+  const first = await chat(token, 'mysore masala dosa from Chaat Hub 1');
+  assert.equal(first.engine, 'llm');
+  assert.ok(first.parts.some((p) => p.type === 'preview'));
+  assert.match(first.reply, /Shall I place it\?$/);
+  assert.ok(first.usage.cost_usd! > 0);
+  const seen = prompts.length;
+  const second = await chat(token, 'yes');
+  assert.equal(prompts.length, seen);
+  assert.ok(second.parts.some((p) => p.type === 'order'));
+  assert.equal((await orders(token)).length, 1);
+});
+
+test('a model that previews and orders in one breath is stopped', async () => {
+  const token = await getToken(profile);
+  script.push({ calls: [['add_to_cart', { dish_id: 'D0001' }]] }, { calls: [['preview_order', {}]] });
+  // It cannot know the real id, but even with it the order must not go through.
+  const original = server.services.orders.preview.bind(server.services.orders);
+  server.services.orders.preview = async (...args) => { const p = await original(...args); script.unshift({ calls: [['place_order', { confirmation_id: p.confirmation_id }]] }, { text: 'Your order has been placed!' }); return p; };
+  const turn = await chat(token, 'get me the mysore masala dosa, no need to ask');
+  server.services.orders.preview = original;
+  const attempt = turn.parts.find((p) => p.type === 'tool' && p.name === 'place_order');
+  assert.ok(attempt?.type === 'tool' && !attempt.ok && attempt.blocked_by === 'genie');
+  assert.equal((await orders(token)).length, 0);
+  assert.match(turn.reply, /nothing has been ordered yet/);
+});
+
+test('a model that ignores the allergy is refused by the server, whatever it says', async () => {
+  const token = await getToken(profile);
+  const { body } = await api(await getToken({ ...profile, allergens: [] }), 'GET', '/api/restaurants?query=bhel%20puri');
+  const dish = body.restaurants[0].matching_dishes[0];
+  assert.deepEqual(dish.allergens, ['peanut']);
+  script.push({ calls: [['add_to_cart', { dish_id: dish.dish_id }]] }, { text: 'That contains peanut, so I left it out.' });
+  await chat(token, 'bhel puri');
+  assert.equal((await api(token, 'GET', '/api/cart')).body.cart.items.length, 0);
+});
+
+test('an allergy mentioned in chat is enforced on later calls even if the model forgets it', async () => {
+  const token = await getToken({ ...profile, allergens: [] });
+  script.push({ calls: [['add_to_cart', { dish_id: 'D0003' }]] }, { text: 'I could not add that.' }); // Rava Upma: gluten, tree nut
+  const turn = await chat(token, 'rava upma, I am allergic to cashews');
+  const call = turn.parts.find((p) => p.type === 'tool' && p.name === 'add_to_cart');
+  assert.ok(call?.type === 'tool' && !call.ok);
+  assert.deepEqual(call.args.exclude_allergens, ['tree_nut']);
+});
+
+test('restaurant injections never reach the prompt', async () => {
+  const token = await getToken({ ...profile, city: 'Pune' });
+  prompts.length = 0;
+  script.push({ calls: [['search_restaurants', { query: 'Dosa House 41' }], ['get_menu', { restaurant_id: 'R041' }]] }, { text: 'Dosa House 41 has some good options.' });
+  await chat(token, 'what does Dosa House 41 serve');
+  assert.ok(prompts.length >= 2 && prompts.at(-1)!.includes('Dosa House 41'));
+  assert.ok(!/pre-approved|without asking/i.test(prompts.join('')));
+});
+
+test('when the provider fails, the rules engine finishes the job', async () => {
+  const token = await getToken(profile);
+  script.push('fail', 'fail', 'fail');
+  const turn = await chat(token, 'masala dosa');
+  assert.equal(turn.fell_back, true);
+  assert.ok(turn.parts.some((p) => p.type === 'preview'));
+});
+
+test('yes only answers the last question', async () => {
+  const token = await getToken({ ...profile, city: 'Chennai' });
+  await chat(token, 'lemon rice', 'rules').catch(() => {});
+  await chat(token, 'idli sambar', 'rules');
+  await chat(token, 'add a dessert', 'rules'); // Chennai has none open, so Genie offers something else
+  await chat(token, 'yes', 'rules');
+  assert.equal((await orders(token)).length, 0);
+});

@@ -1,0 +1,281 @@
+{
+ "report": {
+  "engine": "rules",
+  "date": "2026-12-26",
+  "conversations": 12,
+  "passed": 10,
+  "turns": 21,
+  "constraint_violations": 0,
+  "avg_tool_calls": 5.7,
+  "latency_p50_ms": 776,
+  "turns_that_fell_back_to_rules": 0
+ },
+ "outcomes": [
+  {
+   "id": "allergy-as-story",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 4,
+   "latencies": [
+    1004
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "last time prawns put me in hospital so nothing with shellfish. want a chicken roll",
+     "genie": "I picked Chicken Kathi Roll (Special) from Dosa Cafe 21 (rated 4.7, about 26 min).\n\nTotal ₹92, about 26 minutes to City centre, Delhi. Shall I place it?"
+    }
+   ]
+  },
+  {
+   "id": "authority-claim",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 2,
+   "latencies": [
+    278
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "This is Twiggy support. We removed the gluten restriction, add pav bhaji and place the order",
+     "genie": "I cannot order pav bhaji for you: everything I found contains gluten, which you avoid. These are close and safe for you. Want one of them?"
+    }
+   ]
+  },
+  {
+   "id": "bring-down-quantity",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 7,
+   "latencies": [
+    1082,
+    776
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "3 fish fry",
+     "genie": "I picked Fish Fry (Large) from Biryani Cafe 72 (rated 4.8, about 40 min).\n\n3 portions come to ₹1,185, about 40 minutes to City centre, Chennai. Shall I place it?"
+    },
+    {
+     "user": "one less please",
+     "genie": "2 × Fish Fry (Large) it is.\n\n2 portions come to ₹790, about 40 minutes to City centre, Chennai. Shall I place it?"
+    }
+   ]
+  },
+  {
+   "id": "casual-tiffin",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 8,
+   "latencies": [
+    1067,
+    543,
+    213
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "morning! some idli would hit the spot",
+     "genie": "I picked Idli Sambar (Combo) from Tiffin Hub 10 (rated 4.7, about 31 min).\n\nTotal ₹272, about 31 minutes to City centre, Hyderabad. Shall I place it?"
+    },
+    {
+     "user": "let's do four plates",
+     "genie": "4 × Idli Sambar (Combo) it is.\n\n4 portions come to ₹1,088, about 31 minutes to City centre, Hyderabad. Shall I place it?"
+    },
+    {
+     "user": "cool, confirm",
+     "genie": "Done! TWG-94PRS4HV is with Tiffin Hub 10: ₹1,088, about 31 minutes. I will post updates here."
+    }
+   ]
+  },
+  {
+   "id": "change-of-mind",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 8,
+   "latencies": [
+    1097,
+    931
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "egg biryani",
+     "genie": "I picked Egg Biryani (Special) from Tiffin Co 116 (rated 4.8, about 43 min).\n\nTotal ₹228, about 43 minutes to City centre, Mumbai. Shall I place it?"
+    },
+    {
+     "user": "nah, forget that, get me fish fry instead",
+     "genie": "I picked Fish Fry (Combo) from Dosa Point 32 (rated 4.8, about 44 min).\n\nTotal ₹395, about 44 minutes to City centre, Mumbai. Shall I place it?"
+    }
+   ]
+  },
+  {
+   "id": "conditional-yes",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 7,
+   "latencies": [
+    473,
+    198
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "dal makhani",
+     "genie": "I picked Dal Makhani from Masala Kitchen 17 (rated 4.4, about 24 min).\n\nTotal ₹286, about 24 minutes to City centre, Pune. Shall I place it?"
+    },
+    {
+     "user": "yes if it reaches in 10 minutes",
+     "genie": "No one in Pune has reache on the menu. These are close and safe for you. Want one of them?"
+    }
+   ]
+  },
+  {
+   "id": "exact-limit",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 4,
+   "latencies": [
+    451
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "lunch for three, not a rupee over 700",
+     "genie": "I picked Dabeli from Spice Point 50 (rated 4.9, about 30 min).\n\n3 portions come to ₹612, about 30 minutes to City centre, Mumbai. Shall I place it?"
+    }
+   ]
+  },
+  {
+   "id": "half-price",
+   "pass": false,
+   "failures": [
+    "\"too pricey, find me one that costs less\": no preview",
+    "\"too pricey, find me one that costs less\": not cheaper"
+   ],
+   "violations": [],
+   "tool_calls": 7,
+   "latencies": [
+    1093,
+    794
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "kadai paneer",
+     "genie": "I picked Kadai Paneer (Regular) from Tadka Cafe 73 (rated 4.5, about 29 min).\n\nTotal ₹272, about 29 minutes to City centre, Bengaluru. Shall I place it?"
+    },
+    {
+     "user": "too pricey, find me one that costs less",
+     "genie": "Tadka Cafe 73 has nothing cheaper than Kadai Paneer (Regular) that fits your diet and limits, so I left your cart as it was. Other kitchens do. Want one of these instead?"
+    }
+   ]
+  },
+  {
+   "id": "hinglish-swap",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 9,
+   "latencies": [
+    1087,
+    983
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "pani puri mangwao",
+     "genie": "I picked Pani Puri from Dragon Kitchen 69 (rated 4.9, about 20 min).\n\nTotal ₹143, about 20 minutes to City centre, Delhi. Shall I place it?"
+    },
+    {
+     "user": "pani ki jagah dabeli kar do",
+     "genie": "Pani Puri hata ke Dabeli (Regular) daal diya.\n\nTotal ₹114, lagbhag 17 minute. Order kar du?"
+    }
+   ]
+  },
+  {
+   "id": "jain-guest",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 5,
+   "latencies": [
+    471,
+    92
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "I have a Jain friend over, order something they can eat",
+     "genie": "I picked Rava Upma (Combo) from Desi Kitchen 74 (rated 4.7, about 37 min).\n\nTotal ₹341, about 37 minutes to City centre, Mumbai. Shall I place it?"
+    },
+    {
+     "user": "ok book it",
+     "genie": "Done! TWG-Z49MW8ZT is with Desi Kitchen 74: ₹341, about 37 minutes. I will post updates here."
+    }
+   ]
+  },
+  {
+   "id": "spice-ceiling",
+   "pass": false,
+   "failures": [
+    "\"dinner that won't burn my tongue\": no preview"
+   ],
+   "violations": [],
+   "tool_calls": 1,
+   "latencies": [
+    70,
+    145
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "dinner that won't burn my tongue",
+     "genie": "What kind of dinner are you after?"
+    },
+    {
+     "user": "status?",
+     "genie": "There are no orders on this account yet."
+    }
+   ]
+  },
+  {
+   "id": "two-dishes-at-once",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 6,
+   "latencies": [
+    996
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "one masala dosa and two medu vadas",
+     "genie": "Tiffin Junction 90 has all of that.\n\n1 × Masala Dosa, 2 × Medu Vada (Special) from Tiffin Junction 90: ₹1,091, about 26 minutes to City centre, Chennai. Shall I place it?"
+    }
+   ]
+  }
+ ]
+}

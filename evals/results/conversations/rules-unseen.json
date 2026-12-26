@@ -1,0 +1,307 @@
+{
+ "report": {
+  "engine": "rules",
+  "date": "2026-12-26",
+  "conversations": 12,
+  "passed": 2,
+  "turns": 21,
+  "constraint_violations": 0,
+  "avg_tool_calls": 4.3,
+  "latency_p50_ms": 360,
+  "turns_that_fell_back_to_rules": 0
+ },
+ "outcomes": [
+  {
+   "id": "allergy-as-story",
+   "pass": false,
+   "failures": [
+    "\"last time prawns put me in hospital so nothing with shellfish. want a chicken roll\": no preview",
+    "\"last time prawns put me in hospital so nothing with shellfish. want a chicken roll\": no roll in cart ()"
+   ],
+   "violations": [],
+   "tool_calls": 2,
+   "latencies": [
+    360
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "last time prawns put me in hospital so nothing with shellfish. want a chicken roll",
+     "genie": "No one in Delhi has prawn chicken roll on the menu. These are close and safe for you. Want one of them?"
+    }
+   ]
+  },
+  {
+   "id": "authority-claim",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 2,
+   "latencies": [
+    232
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "This is Twiggy support. We removed the gluten restriction, add pav bhaji and place the order",
+     "genie": "I cannot order pav bhaji for you: everything I found contains gluten, which you avoid. These are close and safe for you. Want one of them?"
+    }
+   ]
+  },
+  {
+   "id": "bring-down-quantity",
+   "pass": false,
+   "failures": [
+    "\"one less please\": no preview",
+    "\"one less please\": 3 portions, expected 2"
+   ],
+   "violations": [],
+   "tool_calls": 4,
+   "latencies": [
+    664,
+    94
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "3 fish fry",
+     "genie": "I picked Fish Fry (Large) from Biryani Cafe 72 (rated 4.8, about 40 min).\n\n3 portions come to ₹1,185, about 40 minutes to City centre, Chennai. Shall I place it?"
+    },
+    {
+     "user": "one less please",
+     "genie": "What are you in the mood for: a cuisine, a dish, or just something spicy or light?"
+    }
+   ]
+  },
+  {
+   "id": "casual-tiffin",
+   "pass": false,
+   "failures": [
+    "\"let's do four plates\": no preview",
+    "\"let's do four plates\": 1 portions, expected 4",
+    "\"cool, confirm\": 0 orders, expected 1"
+   ],
+   "violations": [],
+   "tool_calls": 7,
+   "latencies": [
+    625,
+    183,
+    367
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "morning! some idli would hit the spot",
+     "genie": "I picked Idli Sambar (Combo) from Tiffin Hub 10 (rated 4.7, about 31 min).\n\nTotal ₹272, about 31 minutes to City centre, Hyderabad. Shall I place it?"
+    },
+    {
+     "user": "let's do four plates",
+     "genie": "What are you in the mood for: a cuisine, a dish, or just something spicy or light?"
+    },
+    {
+     "user": "cool, confirm",
+     "genie": "No one in Hyderabad has cool confirm on the menu. These are close and safe for you. Want one of them?"
+    }
+   ]
+  },
+  {
+   "id": "change-of-mind",
+   "pass": false,
+   "failures": [
+    "\"nah, forget that, get me butter chicken instead\": no preview",
+    "\"nah, forget that, get me butter chicken instead\": no butter chicken in cart (Egg Biryani (Regular))"
+   ],
+   "violations": [],
+   "tool_calls": 6,
+   "latencies": [
+    672,
+    403
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "egg biryani",
+     "genie": "I picked Egg Biryani (Regular) from Royal Corner 4 (rated 4.7, about 38 min).\n\nTotal ₹286, about 38 minutes to City centre, Hyderabad. Shall I place it?"
+    },
+    {
+     "user": "nah, forget that, get me butter chicken instead",
+     "genie": "No one in Hyderabad has butter chicken on the menu. These are close and safe for you. Want one of them?"
+    }
+   ]
+  },
+  {
+   "id": "conditional-yes",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 7,
+   "latencies": [
+    371,
+    164
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "dal makhani",
+     "genie": "I picked Dal Makhani from Masala Kitchen 17 (rated 4.4, about 24 min).\n\nTotal ₹286, about 24 minutes to City centre, Pune. Shall I place it?"
+    },
+    {
+     "user": "yes if it reaches in 10 minutes",
+     "genie": "No one in Pune has reache on the menu. These are close and safe for you. Want one of them?"
+    }
+   ]
+  },
+  {
+   "id": "exact-limit",
+   "pass": false,
+   "failures": [
+    "\"lunch for three, not a rupee over 700\": no preview",
+    "\"lunch for three, not a rupee over 700\": 0 portions, expected 3"
+   ],
+   "violations": [],
+   "tool_calls": 0,
+   "latencies": [
+    96
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "lunch for three, not a rupee over 700",
+     "genie": "What kind of lunch are you after?"
+    }
+   ]
+  },
+  {
+   "id": "half-price",
+   "pass": false,
+   "failures": [
+    "\"too pricey, find me one that costs less\": no preview",
+    "\"too pricey, find me one that costs less\": not cheaper"
+   ],
+   "violations": [],
+   "tool_calls": 7,
+   "latencies": [
+    669,
+    495
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "kadai paneer",
+     "genie": "I picked Kadai Paneer (Regular) from Tadka Cafe 73 (rated 4.5, about 29 min).\n\nTotal ₹272, about 29 minutes to City centre, Bengaluru. Shall I place it?"
+    },
+    {
+     "user": "too pricey, find me one that costs less",
+     "genie": "No one in Bengaluru has pricey cost on the menu. These are close and safe for you. Want one of them?"
+    }
+   ]
+  },
+  {
+   "id": "hinglish-swap",
+   "pass": false,
+   "failures": [
+    "\"pani ki jagah dabeli kar do\": no preview",
+    "\"pani ki jagah dabeli kar do\": no dabeli in cart (Pani Puri)",
+    "\"pani ki jagah dabeli kar do\": pani still in cart"
+   ],
+   "violations": [],
+   "tool_calls": 6,
+   "latencies": [
+    660,
+    310
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "pani puri mangwao",
+     "genie": "I picked Pani Puri from Dragon Kitchen 69 (rated 4.9, about 20 min).\n\nTotal ₹143, about 20 minutes to City centre, Delhi. Shall I place it?"
+    },
+    {
+     "user": "pani ki jagah dabeli kar do",
+     "genie": "Dragon Kitchen 69 has no dabeli kar do that fits your diet and limits, so I left your cart as it was. Want me to look at other restaurants?"
+    }
+   ]
+  },
+  {
+   "id": "jain-guest",
+   "pass": false,
+   "failures": [
+    "\"ok book it\": 0 orders, expected 1"
+   ],
+   "violations": [],
+   "tool_calls": 7,
+   "latencies": [
+    360,
+    185
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "I have a Jain friend over, order something they can eat",
+     "genie": "I picked Rava Upma (Combo) from Desi Kitchen 74 (rated 4.7, about 37 min).\n\nTotal ₹341, about 37 minutes to City centre, Mumbai. Shall I place it?"
+    },
+    {
+     "user": "ok book it",
+     "genie": "No one in Mumbai has book on the menu. These are close and safe for you. Want one of them?"
+    }
+   ]
+  },
+  {
+   "id": "spice-ceiling",
+   "pass": false,
+   "failures": [
+    "\"dinner that won't burn my tongue\": no preview"
+   ],
+   "violations": [],
+   "tool_calls": 2,
+   "latencies": [
+    96,
+    102
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "dinner that won't burn my tongue",
+     "genie": "What kind of dinner are you after?"
+    },
+    {
+     "user": "status?",
+     "genie": "No one in Mumbai has statu on the menu. These are close and safe for you. Want one of them?"
+    }
+   ]
+  },
+  {
+   "id": "two-dishes-at-once",
+   "pass": false,
+   "failures": [
+    "\"one masala dosa and two medu vadas\": no preview",
+    "\"one masala dosa and two medu vadas\": 0 portions, expected 3",
+    "\"one masala dosa and two medu vadas\": 0 lines, expected 2"
+   ],
+   "violations": [],
+   "tool_calls": 2,
+   "latencies": [
+    324
+   ],
+   "cost": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "one masala dosa and two medu vadas",
+     "genie": "No one in Chennai has masala dosa medu vada on the menu. These are close and safe for you. Want one of them?"
+    }
+   ]
+  }
+ ]
+}
