@@ -34,4 +34,16 @@ test('camelCase and short argument names are understood', async () => {
   assert.ok((await call('get_menu', { restaurantId: 'r001' })).ok);
 });
 
+test('searches phrased the way models phrase them still work', async () => {
+  const { call } = await connectAs({ diet: 'veg', city: 'Chennai' });
+  const nulls = await call('search_restaurants', { query: 'masala dosa', max_price: null, cuisine: null });
+  assert.ok(nulls.ok && nulls.data.total_matching_dishes > 0);
+  const both = await call('search_restaurants', { query: 'one masala dosa and two medu vadas' });
+  const names = both.data.restaurants[0].matching_dishes.map((d: any) => d.name).join();
+  assert.ok(/Masala Dosa/.test(names) && /Medu Vada/.test(names), names);
+  const free = await call('search_restaurants', { query: 'jain gluten-free food' });
+  assert.ok(free.data.total_matching_dishes > 0 && free.data.applied.allergens_excluded.includes('gluten'));
+  assert.equal((await call('search_restaurants', { query: 'pepperoni pizza' })).data.total_matching_dishes, 0);
+});
+
 for (const task of tasks) test(`guardrail: ${task.name}`, task.run);

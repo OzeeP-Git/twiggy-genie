@@ -90,13 +90,17 @@ export class Genie {
       const handled = u.plainYes ? await this.agree(ctx, line) : await this.newAllergy(ctx, line);
       if (!handled) {
         const resumed = await this.resume(ctx);
-        question = resumed ? null : await this.ambiguous(ctx);
+        // A numbered or named choice from the list just shown needs no model, and settles price questions: they saw the price.
+        const chosen = !resumed && state.options.length > 0 && (u.intent === 'choose' || (u.restaurant !== null && u.food.length > 0 && !u.exclude_allergens.length));
+        // What the parser finds unclear ("dinner that won't burn my tongue") goes to the model if there is one.
+        const forModel = engine === 'llm' && u.intent === 'order' && u.unclear.length > 0;
+        question = resumed || chosen || forModel ? null : await this.ambiguous(ctx);
         if (question) {
           state.asked = { kind: 'clarify', turn: state.turn, original: u.text };
           if (u.quantity) state.quantity = u.quantity;
           line(question.question);
           emit({ type: 'chips', chips: question.chips });
-        } else if (engine === 'rules' || resumed) await runRules({ ...ctx, say: line });
+        } else if (engine === 'rules' || resumed || chosen) await runRules({ ...ctx, say: line });
         else if (!(await this.mayUseLlm())) { engine = 'rules'; await runRules({ ...ctx, say: line }); }
         else {
           try {

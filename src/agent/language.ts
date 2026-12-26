@@ -69,6 +69,8 @@ export interface Understanding {
   dishes: { food: string[]; quantity: number }[]; cuisine: string | null; restaurant: string | null;
   max_total: number | null; max_price: number | null; max_eta: number | null; min_spice: number | null; max_spice: number | null;
   exclude_allergens: string[]; veg_only: boolean; jain: boolean; vegan: boolean; light: boolean; cheap: boolean; meal: string | null; openEnded: boolean;
+  /** Words this parser has no meaning for. A language model may still understand them. */
+  unclear: string[];
   compare: 'less_spicy' | 'more_spicy' | 'cheaper' | 'faster' | 'different' | null;
   target: string[]; replacement: string | null; choice: number | null;
 }
@@ -192,6 +194,7 @@ export function understand(raw: string): Understanding {
     jain: /\bjain\b/.test(text), vegan, light: /\blight\b/.test(text), cheap: /\bcheap(est)?\b/.test(text),
     meal: /\b(breakfast|lunch|dinner|brunch|snack)\b/.exec(text)?.[1] ?? null,
     openEnded: /\b(anything|whatever|surprise me|you (?:choose|decide|pick)|your choice|up to you|dealers choice)\b/.test(text),
+    unclear: tokens(wantedText).filter((w) => !filler.has(w) && !foods.has(w) && !/^\d+$/.test(w) && w.length > 2),
     compare, target, replacement, choice,
   };
 }

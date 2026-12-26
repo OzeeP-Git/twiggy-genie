@@ -40,8 +40,8 @@ const vegOnly = z.boolean().optional().describe('True if the user asked for vege
 export const toolSchemas = {
   search_restaurants: {
     input: z.object({
-      query: z.string().max(120).optional().describe('A dish ("paneer biryani"), a cuisine or a restaurant name. Leave out to browse.'),
-      cuisine: z.string().max(40).optional().describe('South Indian, North Indian, Chinese, Biryani, Street Food, Healthy, Desserts or Seafood'),
+      query: z.string().max(120).optional().describe('One dish ("paneer biryani"), a cuisine or a restaurant name. Leave it out for moods and meals such as "lunch", "surprise me" or "something light", and use the filters.'),
+      cuisine: z.string().max(40).optional().describe('Only if the user named one: South Indian, North Indian, Chinese, Biryani, Street Food, Healthy, Desserts or Seafood'),
       veg_only: vegOnly,
       max_price: z.number().positive().optional().describe('Most the user will pay for one dish, in rupees. For several portions, divide their limit by the quantity.'),
       min_rating: z.number().min(0).max(5).optional().describe('Lowest restaurant rating to include'),
@@ -124,7 +124,7 @@ export const toolSchemas = {
   get_profile: {
     input: z.object({}),
     output: z.object({
-      name: z.string(), diet: z.string(), allergens: z.array(z.string()), budget: z.number().int().nullable(), city: z.string(), address: z.string(),
+      name: z.string(), diet: z.string(), allergens: z.array(z.string()), budget: z.number().int().nullable().describe('What the user usually spends on an order. A guide, not a limit.'), city: z.string(), address: z.string(),
       usuals: z.array(z.object({
         restaurant_id: z.string(), restaurant_name: z.string(), times_ordered: z.number().int(), available: z.boolean(),
         items: z.array(z.object({ dish_id: z.string(), name: z.string(), quantity: z.number().int(), price: z.number().int() })),

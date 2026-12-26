@@ -37,13 +37,14 @@ const cuisineWords: Record<string, string> = {
 function interpretQuery(input: SearchInput) {
   const words: string[] = [];
   const filters = { min_spice: input.min_spice, max_spice: input.max_spice, vegOnly: input.veg_only ?? false, jainOnly: false, extra: [] as string[] };
-  for (const word of tokens(input.query ?? '')) {
+  const query = (input.query ?? '').replace(/\b([a-z]+(?: nut)?)[- ]free\b/gi, (_all, allergen: string) => { filters.extra.push(allergen); return ' '; });
+  for (const word of tokens(query)) {
     if (word === 'spicy' || word === 'hot') filters.min_spice ??= 3;
     else if (word === 'mild') filters.max_spice ??= 1;
     else if (word === 'veg') filters.vegOnly = true;
     else if (word === 'vegan') { filters.vegOnly = true; filters.extra.push('dairy', 'egg'); }
     else if (word === 'jain') filters.jainOnly = true;
-    else if (/^(good|best|nice|tasty|cheap|fast|quick|top|rated|popular|lunch|dinner|breakfast|meal|light|restaurant|near|nearby|open|non|nonveg)$/.test(word)) continue;
+    else if (/^(\d+|one|two|three|four|five|six|ten|under|max|option|options|good|best|nice|tasty|cheap|fast|quick|top|rated|popular|lunch|dinner|breakfast|meal|light|restaurant|near|nearby|open|non|nonveg)$/.test(word)) continue;
     else words.push(cuisineWords[word] ?? word);
   }
   return { words, ...filters };
@@ -124,6 +125,7 @@ export class CatalogueService {
     let matched = all.filter((e) => inCuisine(e) && fullName.length > 1 && fullName.join(' ') === tokens(e.restaurant.name).join(' '));
     if (matched.length) matchedBy = 'restaurant_name';
     else matched = all.filter((e) => inCuisine(e) && (!words.length || matchesAll(words, [...tokens(e.dish.name), ...tokens(e.restaurant.cuisine)])));
+    if (!matched.length && words.length > 2) matched = this.severalDishes(all.filter(inCuisine), words);
     if (!matched.length) {
       matched = words.length ? all.filter((e) => inCuisine(e) && matchesAll(fullName, tokens(e.restaurant.name))) : [];
       matchedBy = matched.length ? 'restaurant_name' : 'none';
@@ -147,6 +149,8 @@ export class CatalogueService {
     // 3. Group by restaurant, best dish first.
     const sort = sorters[input.sort_by ?? 'relevance'];
     hits.sort(sort);
+    // With several dishes in one query, show one of each before the variants.
+    if (words.length > 2) { const seen = new Set<string>(); const first = (e: Entry) => { const k = e.restaurant.id + baseName(e.dish.name); return seen.has(k) ? 1 : (seen.add(k), 0); }; const rank = new Map(hits.map((e) => [e, first(e)])); hits.sort((a, b) => rank.get(a)! - rank.get(b)!); }
     const groups = new Map<string, Entry[]>();
     for (const e of hits) groups.set(e.restaurant.id, [...(groups.get(e.restaurant.id) ?? []), e]);
     const restaurants = [...groups.values()].slice(0, input.limit ?? 8).map((entries) => ({
@@ -175,6 +179,18 @@ export class CatalogueService {
       alternatives_ignore: alternatives?.ignored ?? [],
       message: this.explain(hits.length, matched.length, excluded, input, policy, alternatives?.ignored ?? []),
     };
+  }
+
+  /** "masala dosa medu vada": restaurants that have every dish named, and only those dishes. */
+  private severalDishes(entries: Entry[], words: string[]): Entry[] {
+    const parts = entries.filter((e) => matchesAll(tokens(baseName(e.dish.name)), words));
+    const covered = new Map<string, Set<string>>();
+    for (const e of parts) {
+      const set = covered.get(e.restaurant.id) ?? new Set<string>();
+      for (const w of words) if (matchesAll([w], tokens(e.dish.name))) set.add(w);
+      covered.set(e.restaurant.id, set);
+    }
+    return parts.filter((e) => covered.get(e.restaurant.id)!.size === new Set(words).size);
   }
 
   /** Nothing fits: offer the nearest thing that is still safe. Allergen, diet and closed rules are never relaxed. */
@@ -207,7 +223,8 @@ export class CatalogueService {
 
   private explain(hits: number, matched: number, excluded: Record<string, number>, input: SearchInput, policy: Policy, ignored: string[]) {
     if (hits) return `${hits} dishes fit. Everything listed is safe for this user's diet and allergies and is open now.`;
-    if (!matched) return `Nothing in ${policy.city} matches "${[input.query, input.cuisine].filter(Boolean).join(' ')}". Tell the user, then offer the alternatives or did_you_mean. Do not add one without asking.`;
+    if (!matched && input.cuisine && !input.query) return `No ${input.cuisine} kitchen in ${policy.city}. If the user did not ask for that cuisine, search again without it. If they did, tell them and offer the alternatives.`;
+    if (!matched) return `Nothing in ${policy.city} matches "${[input.query, input.cuisine].filter(Boolean).join(' ')}". If that was a mood or a meal and not a dish the user named, search again without query. Otherwise tell the user, then offer the alternatives or did_you_mean. Do not add one without asking.`;
     const why = Object.entries(excluded).filter(([, n]) => n > 0).map(([reason, n]) => ({
       allergen: `${n} contain an allergen this user must avoid`, diet: `${n} break the user's diet`, closed: `${n} are from closed restaurants`,
       price: `${n} are over the price limit`, eta: `${n} would arrive too late`, spice: `${n} are the wrong spice level`, rating: `${n} are rated too low`,

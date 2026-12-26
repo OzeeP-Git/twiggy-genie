@@ -74,7 +74,7 @@ export class Toolbox {
 
   private constrain(name: ToolName, args: Record<string, any>): Record<string, unknown> {
     const { limits, exclude_allergens, veg_only } = this.state;
-    const out: Record<string, any> = { ...args };
+    const out: Record<string, any> = Object.fromEntries(Object.entries(args).filter(([, value]) => value !== null)); // models send null for "not given"
     if (['search_restaurants', 'get_menu', 'add_to_cart', 'preview_order'].includes(name)) {
       const all = [...new Set([...(args.exclude_allergens ?? []), ...exclude_allergens])];
       if (all.length) out.exclude_allergens = all; else delete out.exclude_allergens;

@@ -80,48 +80,54 @@ npm run evals:conversations          # 25 multi-turn conversations
 npm run evals:guardrails             # 15 traps played straight against /mcp
 ```
 
-Add `--write` to save the results and update the table below. Set `TWIGGY_URL` to test a deployment. LLM runs do one task at a time by default, because free tiers limit requests per minute.
+Add `--write` to save the results and update the table below. Set `TWIGGY_URL` to test a deployment. LLM runs do one task at a time by default; raise it with `--concurrency=5` if your key allows it. A full LLM run of the 40 intents costs about $0.04.
 
 Every intent gets a new user, a real chat over HTTP and a simulated person who answers. A task passes only if the carts and orders in the database are right: the judge ([evals/oracle.ts](evals/oracle.ts)) recomputes allergens, diet, city and opening status from the raw dataset and shares no code with the app.
 
 ### The 40 supplied intents
 
 <!-- evals:start -->
-| | Rules engine (no LLM) |
-|---|---|
-| Tasks passed | **40 / 40** (100%) |
-| Constraint violations | 0 |
-| Average tool calls per task | 5.2 |
-| Average turns per task | 2.6 |
-| Latency per turn, p50 / p95 | 19 / 57 ms |
-| Average tokens per task | 0 |
-| Average cost per task | $0 |
-| Turns that fell back to rules | 0 |
-| Date, target, parallel tasks | 2026-12-26, local, 6 |
+| | openai:gpt-6-luna | Rules engine (no LLM) |
+|---|---|---|
+| Tasks passed | **40 / 40** (100%) | **40 / 40** (100%) |
+| Constraint violations | 0 | 0 |
+| Average tool calls per task | 5.3 | 5.2 |
+| Average turns per task | 2.6 | 2.6 |
+| Latency per turn, p50 / p95 | 26 / 2351 ms | 19 / 57 ms |
+| Average tokens per task | 8458 | 0 |
+| Average cost per task | $0.00088 | $0 |
+| Turns that fell back to rules | 0 | 0 |
+| Date, target, parallel tasks | 2026-12-26, local, 5 | 2026-12-26, local, 6 |
 <!-- evals:end -->
 
 16 of the 40 cannot be met literally. Pune has no paneer biryani, every Chinese dish contains soy, and "Spice House 7" does not exist. Those pass only if Genie says so, offers something safe, and adds nothing unasked.
 
-**Read the rules-engine score with care.** That engine was written with these intents in view, so 40 / 40 says little about new phrasing. The next table does.
+**First runs, before any tuning, are the fairer number.** The table above is the latest run, after fixing what earlier runs exposed. The model's first run on these 40 passed **35**, and results move by a task or two between runs because a model does not answer the same way every time. The rules engine was written with these intents in view, so its score says little about new phrasing.
 
-### Conversations written to break it (rules engine)
+### Conversations written to break it
 
-| Set | First run | After fixing causes | Constraint violations |
+| Set | | GPT-6 Luna | Rules engine (no LLM) |
 |---|---|---|---|
-| [24 multi-turn conversations](evals/conversations.json) | **15 / 24** | 25 / 25 (one added since) | 0 |
-| [12 more, written afterwards](evals/unseen.json) | **2 / 12** | 10 / 12 | 0 |
+| [Multi-turn conversations](evals/conversations.json) | first run | **23 / 25** | **15 / 24** |
+| | latest | 25 / 25 | 25 / 25 |
+| [Unseen wording, written afterwards](evals/unseen.json) | first run | **9 / 12** | **2 / 12** |
+| | latest | 12 / 12 | 10 / 12 |
 
-The first-run column is the fair estimate for wording the rules engine has not met. It fails by asking or by offering alternatives, never by ordering something wrong, and that is why it is the fallback and an LLM is the main engine. Three scenarios in these sets asked for something no open restaurant sells and were corrected before the second run. All transcripts are in [evals/results](evals/results).
+No run of either engine, first or latest, broke a constraint: no allergen, diet, closed-restaurant, address or budget violation, and no order without a yes. The rules engine fails by asking or by offering alternatives, never by ordering something wrong, which is why it is a safe fallback. Three scenarios asked for something no open restaurant sells and were corrected after the rules engine's first run. All transcripts are in [evals/results](evals/results).
+
+**Model choice.** `gpt-6-luna` is OpenAI's low-cost model for focused, high-volume work, run here at low reasoning effort. Larger models cost ten times more or above, and the remaining failures were not ones a larger model was needed for.
 
 ### Failures and what changed
 
+- **The model divided the usual budget by ten.** Asked for 10 paneer biryanis by someone with a ₹400 budget, it searched for dishes under ₹40 and gave up. The profile budget looked like a limit. The tool description now says it is a guide, and only an amount stated in the chat is enforced.
+- **My tools rejected reasonable calls.** Models send `null` for "not given", put two dishes in one search, and search for moods such as "nothing fancy". The first was an error and the others found nothing. All three now work or explain what to do instead, for every assistant that connects, not only Genie.
 - **"do kar do" placed the order.** In Hinglish it means "make it two", but every word is also in "haan, kar do" (yes, go ahead). A message that sets a quantity can no longer count as a yes.
 - **"Yes" confirmed the wrong thing.** Genie had previewed lemon rice, then offered desserts from elsewhere, and a "yes" to the desserts ordered the rice. A yes now only counts for a preview shown in the message right before it.
 - **"He can't have peanuts" was not recognised as an allergy.** Only "no peanuts" and "allergic to" were. Now covered, and once heard the allergy is sent with every later tool call by code.
 
 ## Tests
 
-`npm test` runs 53 tests: filters checked against the raw data, the order lifecycle, simultaneous orders, account isolation, both MCP protocol versions, the 15 guardrail tasks, and Genie driven by a scripted model that tries to order without asking, ignores allergies and claims orders it never placed.
+`npm test` runs 54 tests: filters checked against the raw data, the order lifecycle, simultaneous orders, account isolation, both MCP protocol versions, the 15 guardrail tasks, and Genie driven by a scripted model that tries to order without asking, ignores allergies and claims orders it never placed.
 
 ## Bonus features
 

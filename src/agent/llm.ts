@@ -2,6 +2,7 @@ import { isStepCount, jsonSchema, streamText, tool, type LanguageModel, type Mod
 import type { Client } from '@modelcontextprotocol/client';
 import type { ToolName } from '../mcp/schemas.ts';
 import { matchesAll, tokens } from '../domain/text.ts';
+import { baseName } from '../services/catalogue.ts';
 import type { TurnContext } from './rules.ts';
 import type { Option } from './toolbox.ts';
 
@@ -61,6 +62,10 @@ const systemPrompt = `You are Genie, the ordering assistant inside Twiggy, an In
 Working rules
 - Act when the request pins down a dish, cuisine, restaurant, spice level, price or time. Search, choose the best fit yourself, and add it to the cart. Do not ask for details you can sensibly pick.
 - Ask exactly one short question only when you cannot tell what to search for or which cart item is meant.
+- In search, query is only for a dish or restaurant the user named. Moods, meals and wishes ("surprise me", "nothing fancy", "light lunch", "not too hot") are not dishes: leave query out, use the price, time and spice filters that fit, and add the best result.
+- Set cuisine only if the user named one. If a search finds nothing, search once more with fewer filters before giving up.
+- The budget in the profile is what the user usually spends, not a limit. Never filter by it, mention it or refuse because of it; the app warns when an order is over it. Only an amount the user states in the chat is a limit.
+- If a restaurant name is not found but did_you_mean lists similar ones, name those and ask which one they meant.
 - If nothing fits, say why in one sentence using the tool's message and offer two or three of the returned alternatives by name and price. Do not add an alternative until the user chooses it.
 - If the user asks for something they are allergic to or that breaks their diet, say so plainly and offer safe alternatives.
 - Edits: "make it two" is update_cart_item with the exact quantity. To swap, add the new dish first, then set the old one to 0. Stay in the same restaurant unless the user agrees to switch.
@@ -73,6 +78,7 @@ export async function runLlm(ctx: TurnContext, llm: LlmConfig, client: Client, h
   const { u, box, emit, say } = ctx;
   const { tools: mcpTools } = await client.listTools();
   const shown = new Map<string, Option>();
+  let similarNames: string[] = [];
   const tools: ToolSet = Object.fromEntries(mcpTools.map((t) => [t.name, tool({
     description: t.description,
     inputSchema: jsonSchema(t.inputSchema as any),
@@ -81,6 +87,7 @@ export async function runLlm(ctx: TurnContext, llm: LlmConfig, client: Client, h
       if (result.ok && t.name === 'search_restaurants') {
         for (const r of result.data.restaurants) for (const d of r.matching_dishes) shown.set(d.dish_id, { ...d, restaurant_id: r.restaurant_id, restaurant_name: r.name });
         for (const d of result.data.alternatives) shown.set(d.dish_id, d);
+        similarNames = result.data.did_you_mean.map((r: { name: string }) => r.name);
       }
       return result.ok ? result.data : { error: result.error };
     },
@@ -90,6 +97,7 @@ export async function runLlm(ctx: TurnContext, llm: LlmConfig, client: Client, h
   const cart = await box.call('view_cart');
   const context = JSON.stringify({
     cart: cart.ok ? cart.data.cart : null, limits_already_enforced: limits, extra_allergens_enforced: exclude_allergens,
+    read_from_message: { quantity: u.quantity, limit_for_whole_order: u.max_total, limit_per_dish: u.max_price },
     options_last_offered: options.map((o, i) => ({ number: i + 1, dish_id: o.dish_id, name: o.name, price: o.price, restaurant: o.restaurant_name })),
     preview_waiting_for_yes: pending ? { confirmation_id: pending.id, total: pending.total } : null,
   });
@@ -111,9 +119,17 @@ export async function runLlm(ctx: TurnContext, llm: LlmConfig, client: Client, h
   }
   // Offer buttons for exactly the dishes the model named.
   if (!box.dirty && !box.preview && !box.order) {
-    const said = tokens(reply);
-    const named = [...shown.values()].filter((o) => matchesAll(tokens(o.name), said) && said.includes(String(o.price)));
-    box.state.options = named.slice(0, 4);
+    const text = reply.toLowerCase().replace(/(\d),(\d)/g, '$1$2');
+    const said = tokens(text);
+    // In the order the reply mentions them, so "the first one" means what the user read first.
+    const position = (o: Option) => { const at = text.indexOf(baseName(o.name).toLowerCase()); return at < 0 ? Infinity : at; };
+    const seen = new Set<string>();
+    const named = [...shown.values()].filter((o) => matchesAll(tokens(baseName(o.name)), said) && said.includes(String(o.price)))
+      .sort((a, b) => position(a) - position(b)).filter((o) => { const k = baseName(o.name) + o.price; return !seen.has(k) && seen.add(k); });
+    box.state.options = named.slice(0, 4); box.state.picked = null;
+    if (named.length) box.state.quantity = u.quantity ?? box.state.quantity;
+    const suggested = similarNames.filter((name) => text.includes(name.toLowerCase()));
+    if (!named.length && suggested.length) emit({ type: 'chips', chips: suggested.map((name) => `Order from ${name}`) });
     if (named.length) emit({ type: 'options', options: box.state.options });
   }
   const usage = await result.usage;
