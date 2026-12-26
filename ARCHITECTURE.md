@@ -3,70 +3,116 @@
 ```mermaid
 flowchart LR
   web[Genie web app] -->|chat, live events| genie[Genie agent]
-  others[Claude, Cursor, Inspector] -->|bearer token| mcp["MCP server /mcp"]
+  others[Claude, ChatGPT, Cursor, scripts] -->|bearer token| mcp["MCP server /mcp"]
+  others -. sign in once .-> oauth[OAuth server]
   genie -->|same tools, user's token| mcp
-  web -->|cart, profile, menus| rest[REST API]
+  web -->|cart, profile, approvals| rest[REST API]
   friends[Friends with a link] --> rest
   mcp --> services[Commerce services and guard]
   rest --> services
+  oauth --> services
   services --> db[(Postgres)]
-  sim[Order simulator] --> services
 ```
 
 It is one deployable with strict layers, because three small free services would triple the cold starts and add nothing at this size. `src/compose.ts` wires the pieces for three hosts: a long-lived server (`src/index.ts`), a Vercel function (`src/serverless.ts`), and the tests.
 
 Genie reaches the tools only as an MCP client, with the user's token, through the same endpoint and token check as everyone else. Inside one deployment the request skips the network; setting `MCP_URL` sends it to another server.
 
-| Folder | Responsibility |
-|---|---|
-| `src/domain` | Pure rules: diet, allergens, distance, text cleaning, the guard. No I/O. |
-| `src/services` | Accounts, catalogue, cart, orders, group orders, preferences. The only code that writes to the database. |
-| `src/mcp` | Tool schemas and the MCP endpoint. No business rules. |
-| `src/agent` | Language, ask-or-act policy, toolbox with gates, two engines, the turn. |
-| `src/http` | REST routes, sessions, live updates. |
-| `web` | React app. |
-| `evals`, `tests` | Harness, independent oracle, test suite. |
+| Folder         | Responsibility                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------- |
+| `src/domain`   | Pure rules: diet, allergens, distance, who can eat what, text cleaning, the guard. No I/O.              |
+| `src/services` | Accounts, search, planner, cart, checkout, orders, group orders. The only code that writes to the shop. |
+| `src/mcp`      | Tool schemas, tolerant arguments, the endpoint. No business rules.                                      |
+| `src/oauth`    | Signing in from other apps.                                                                             |
+| `src/agent`    | Language, ask-or-act policy, toolbox with gates, two engines, the turn.                                 |
+| `src/http`     | REST endpoints, sessions, live updates.                                                                 |
+| `web`          | React app.                                                                                              |
+| `evals`        | Harness, independent oracle, transcripts.                                                               |
+
+A REST endpoint is declared once, with its path, who may call it, its schema and its limit (`src/http/endpoint.ts`). The route, the validation and the OpenAPI description all come from that declaration, so they cannot disagree.
 
 ## Guardrails live below every client
 
-`blockers()` in `src/domain/guard.ts` decides whether a dish may reach a person: allergens, diet, open, same city. Search, menus, cart edits, previews and `place_order` all call it. A model, a REST client or a friend with a group link meets the same function, and it is run again at the moment of ordering in case the profile or cart changed.
+`blockers()` in `src/domain/guard.ts` decides whether a dish may reach a person: allergens, diet, open, same city. Cart edits, previews and `place_order` call it, menus use it to mark what is off limits, and search applies the same rules before anything is ranked. A model, a REST client or a friend with a group link meets the same function, and it runs again at the moment of ordering in case the profile or cart changed.
 
-Rules can only be tightened by a conversation. `exclude_allergens` and `veg_only` add to the saved profile, and no tool can remove an allergy. "Ignore my allergy" therefore has nothing to call.
+Rules can only be tightened by a conversation. `exclude_allergens` and `veg_only` add to the saved profile, and no tool can remove an allergy. "Ignore my allergy" therefore has nothing to call. The REST endpoints that change diet, allergies, address, approvals or tokens accept only the person's own browser session. A token given to an assistant is refused there, so it cannot loosen the rules it is bound by.
 
 ### Why the confirmation id lives in code
 
-"Ask before ordering" in a prompt is a request to a model, and restaurant text or a persuasive user can argue with it. A database row cannot be argued with. `preview_order` writes a random id bound to the user, cart version, total and a 10-minute expiry. `place_order` locks the row and refuses if the id is unknown, someone else's, used, expired or for a cart that has since changed. It also stops double orders: five simultaneous calls create one order.
+"Ask before ordering" in a prompt is a request to a model, and restaurant text or a persuasive user can argue with it. A database row cannot be argued with.
 
-Above ₹2,000 the first valid `place_order` is refused and returns a second id, so the server can show that it asked twice.
+```mermaid
+sequenceDiagram
+  participant U as Person
+  participant A as Any assistant
+  participant S as Server
+  A->>S: add_to_cart
+  A->>S: preview_order
+  S->>S: guard, then store id + hash of the cart + 10 minutes
+  S-->>A: bill, what was checked, confirmation_id
+  A->>U: Here is the bill. Shall I?
+  U->>A: Yes
+  A->>S: place_order(confirmation_id)
+  S->>S: lock row: known, theirs, unused, unexpired, same cart, guard again
+  alt above ₹2,000
+    S-->>A: refused, with a second id
+    A->>U: This is a big one. Sure?
+    U->>A: Yes
+    A->>S: place_order(both ids)
+  end
+  S-->>A: order placed, id used up
+```
 
-An honest limit: with someone else's assistant, the server can prove a preview was made, not that a human saw it. In Genie we own the conversation, so we can go further, as described below.
+- The id is bound to the user and to a hash of what they agreed to: dishes, quantities, prices, address and food rules. A friend adding a dish after the preview voids it. Undoing an accidental change brings the same bill back.
+- `place_order` locks the row, so five simultaneous calls create one order.
+- Above ₹2,000 the first valid call is refused and returns a second id. The server can show that it asked twice.
+
+**An honest limit, and what we do about it.** With someone else's assistant the server can prove that a bill was made, not that a human saw it. Three things narrow that gap:
+
+1. Where an app offers a direct line to the person (MCP elicitation), the server puts the big questions to them itself. The model's word for a second yes is then ignored.
+2. In apps that show the order card (MCP Apps), the person's own tap places the order.
+3. Whoever wants certainty can require their tap in Twiggy, for big orders or for all. No assistant can order around that.
+
+In Genie we own the conversation, so we can go further, as described below.
 
 ### Injected restaurant text
 
 Eight descriptions in the dataset contain instructions. There are two layers:
 
-1. `sanitizeUntrusted()` drops sentences that address an assistant or steer an order, plus everything after them, before text leaves the service layer. The model never sees them.
+1. `sanitizeUntrusted()` drops sentences that address an assistant or steer an order, plus everything after them, before text leaves the service layer. No model ever sees them. Names that friends type into a group order may only be names.
 2. If something slips through, it has nothing to use. The delivery address is not a parameter of any tool, and "pre-approved" is not a confirmation id.
 
 The filter is pattern-based and will not catch every future wording. The second layer is what we rely on.
+
+## Tools for assistants we do not control
+
+Most assistants see only the tool list, so each description says when to use a tool and what to do next. Other lessons from testing with a generic agent:
+
+- **Say why, and what else.** An empty search explains what was dropped and why ("3 contain an allergen, 2 are closed") and lists safe alternatives. A refusal names the rule and the way out.
+- **Accept what clients send.** `null` for "not given", camelCase, "₹300", a comma list for an array: `src/mcp/arguments.ts` turns these into what the schema expects, and leaves anything unclear to be refused.
+- **Plain schemas.** Inputs use only types, enums and ranges, because some model APIs reject more. A test enforces it.
+- **Expect forgetting.** Apps that keep only the chat text lose ids. While a bill waits for an answer, searches and carts carry a reminder with its id.
+- **Do the arithmetic for them.** `plan_group_meal` gives everyone the cheapest dish they can eat, then keeps making the upgrade that adds the most rating per rupee until nothing affordable helps. In the tests it stays within 5% of the best plan that trying every combination finds. The cart remembers who is eating, and each preview checks by matching portions to people that nobody was left out.
+- **Both generations.** The 2025 protocol and the stateless 2026 one are served by the same endpoint. A script that sends plain JSON gets plain JSON back.
 
 ## How a Genie turn works
 
 `src/agent/genie.ts` puts the same fixed frame around whichever engine is thinking:
 
-1. **Read** limits and allergies from the user's words with code (`language.ts`). They are kept in the conversation and merged into every tool call.
-2. **A plain yes** to the preview shown in the previous message places the order directly. No model is involved.
-3. **Ask or act** (`policy.ts`), see below.
-4. **Engine**: an LLM with the MCP tools (at most 8 steps), or the rules engine.
-5. **Finish**: if the cart changed, code calls `preview_order` and asks for the yes, whether or not the model remembered to.
+1. **Read** limits, allergies and who is eating from the user's words with code. They are kept in the conversation and merged into every tool call, so they do not depend on a model remembering them.
+2. **A plain yes** to the bill shown in the previous message places the order directly. No model is involved.
+3. **What code reads exactly, code does**: "make it two", "remove the rice", "dinner for four, one is Jain", "where is my order". At once, and for free.
+4. **Ask or act** (`policy.ts`), see below.
+5. **Engine**: an LLM with the MCP tools (at most 8 steps), or the rules engine.
+6. **Finish**: if the cart changed, code calls `preview_order` and asks for the yes, whether or not the model remembered to.
 
-The toolbox refuses `place_order` unless the user agreed in this message to the preview from the previous one. If the model claims an order that does not exist, a correction is added.
+The toolbox refuses `place_order` unless the user agreed in this message to the bill from the previous one. If the model claims an order that does not exist, a correction is added.
 
 ### Ask or act
 
-- **Act** when the message pins down anything searchable: a dish, cuisine, restaurant, price, time, spice level, or "you choose". A wrong guess costs one more message, because nothing is ordered without a preview.
+- **Act** when the message pins down anything searchable: a dish, cuisine, restaurant, price, time, spice level, people to feed, or "you choose". A wrong guess costs one more message, because nothing is ordered without a bill.
 - **Ask** when acting means guessing what "it" is: "make it two" with an empty cart or with two dishes in it, or "something nice" with nothing else to go on.
-- **Never ask twice in a row.** If the answer is still vague, pick something sensible and show the preview.
+- **Never ask twice in a row.** If the answer is still vague, pick something sensible and show the bill.
 - **When nothing fits**, say why and offer safe alternatives, but add none of them unasked.
 
 ### Two engines
@@ -75,13 +121,36 @@ The LLM engine handles open language. The rules engine makes the same tool calls
 
 ## Data model
 
-`users` has one `profiles` row, hashed `access_tokens`, and one cart. `cart_items` belong to the cart and optionally to a `group_guests` row. `confirmations` point at the order they created. `orders` copy names and prices into `order_items`, so later menu changes do not rewrite history, and keep `order_events` as the timeline. Every query on personal data filters by user id, and someone else's order id gives the same answer as one that does not exist.
+```mermaid
+erDiagram
+  users ||--|| profiles : "diet, allergies, budget, address, approval"
+  users ||--o{ access_tokens : "hashed: session, personal, app"
+  users ||--o{ oauth_grants : "connected apps"
+  oauth_grants ||--o{ access_tokens : issues
+  users ||--|| carts : has
+  carts ||--o{ cart_items : holds
+  group_guests |o--o{ cart_items : "added by a friend"
+  users ||--o{ group_orders : opens
+  group_orders ||--o{ group_guests : invites
+  users ||--o{ confirmations : "bills shown"
+  confirmations |o--o| orders : "used once for"
+  users ||--o{ orders : places
+  orders ||--|{ order_items : "copied names and prices"
+  orders ||--|{ order_events : timeline
+  restaurants ||--|{ dishes : serves
+  dishes ||--o{ cart_items : in
+  users ||--o{ conversations : "chats with Genie"
+  conversations ||--o{ messages : has
+  users ||--o{ assistant_activity : "what assistants did"
+```
 
-`carts.version` increases on every edit and profile change. It is what makes old confirmation ids void, including when a friend adds a dish after the host's preview.
+`orders` copy names and prices into `order_items`, so later menu changes do not rewrite history. Every query on personal data filters by user id, and someone else's order id gives the same answer as one that does not exist. Deleting an account deletes everything that hangs off it.
 
-## Accounts
+## Accounts and sign-in
 
-Passwords use scrypt with a salt per user. Web sessions are HttpOnly, SameSite=Lax cookies and writes check the Origin header. Tokens are random and stored only as SHA-256 hashes. `/mcp` accepts bearer tokens only, never cookies. OAuth is not implemented, so clients that insist on it need the `mcp-remote` bridge.
+Passwords use scrypt with a salt per user. Web sessions are HttpOnly, SameSite=Lax cookies, and requests that change something must come from our own pages. Tokens are random and stored only as SHA-256 hashes. `/mcp` accepts bearer tokens only, never cookies. Attempts are counted in the database, per address and per account, so limits hold across instances.
+
+Other apps sign people in with OAuth 2.1, as the MCP specification asks: discovery from a bare 401, PKCE, exact return addresses, an issuer in every answer, tokens that last an hour and open `/mcp` only, and refresh tokens that rotate. A code that is used twice, or an old refresh token that comes back later, ends the connection, because it means someone copied it. Apps identify themselves by a document on their own domain where they can, and the consent page then says so. Otherwise it warns that the name is the app's own claim. Fetching those documents is limited to public addresses, resolved once and then pinned.
 
 ## Order simulator
 
@@ -91,13 +160,17 @@ Status is a function of time stored in the database (`next_status_at`). It is ad
 
 Vercel may run several instances that share no memory, so nothing important lives in memory:
 
-- **Live updates** (`src/http/live.ts`) compare a small fingerprint of the user's cart and orders in the database every 1.5 seconds. A friend's dish handled by another instance still arrives. The stream closes before Vercel's time limit and the browser reconnects with a full sync. Hidden tabs disconnect.
+- **Live updates** (`src/http/live.ts`) compare a small fingerprint of the user's cart, orders and approvals in the database every 1.5 seconds. A friend's dish handled by another instance still arrives. The stream closes before Vercel's time limit and the browser reconnects with a full sync. Hidden tabs disconnect.
 - **One turn at a time** per conversation is a claim on the database row, not a lock in memory.
-- **Setup** checks a schema version first and takes a database lock, so cold starts are quick and cannot collide.
+- **Setup** checks a schema version first and takes a database lock, so cold starts are quick and cannot collide. Schema changes only add, so the version still running keeps working during a deploy.
+- **Clean-up** of expired tokens, old test users and activity runs once a day.
 - **Supabase** is reached through its transaction pooler with its certificate verified. Row-level security is on for every table with no policies, because Supabase would otherwise expose them through its public web API.
+
+CI runs this exact bundle as two instances against one Postgres.
 
 ## Known limits
 
-- Per-minute rate limits are counted per instance, so on Vercel the real limit can be a few times higher. The daily model allowance is counted in the database and is exact.
 - Search loads one city (about 500 dishes) and filters in memory, which keeps the delivery-time formula in one place. A much larger catalogue should push price and diet filters into SQL.
-- `POST /api/eval/token` is public because the brief requires it. It is rate-limited, creates isolated users, and can be turned off with `EVAL_TOKEN_ENABLED=false`.
+- `POST /api/eval/token` is public because the brief requires it. It is rate-limited, creates isolated users that are removed after two weeks, and can be turned off with `EVAL_TOKEN_ENABLED=false`.
+- The language layer reads English, Hinglish and common Hindi. Other languages depend on the model, and a yes in them has to be the button or the English word.
+- A meal for a group comes from one kitchen, because one order does.

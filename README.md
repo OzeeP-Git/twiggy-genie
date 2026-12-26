@@ -1,15 +1,180 @@
 # Twiggy Genie
 
-Order food by saying what you want, in Twiggy's own chat or in any assistant that speaks MCP. One service contains the three pieces from the brief:
+Order food by saying what you want: in Twiggy's own chat, or in Claude, ChatGPT and any other assistant that speaks MCP. It keeps to your diet, allergies and budget, and it never orders before you say yes.
+
+**Live app:** https://twiggy-genie-one-peach.vercel.app
+**MCP endpoint:** https://twiggy-genie-one-peach.vercel.app/mcp
+**Try the tools in the browser:** https://twiggy-genie-one-peach.vercel.app/developers
+
+![Genie plans a dinner for four, one Jain and one without dairy, under ₹1,200](docs/group-meal.png)
+
+One service holds the three pieces of the brief:
 
 - **Twiggy Commerce API**: 120 restaurants, 3,000 dishes, carts, orders and an order simulator on Postgres.
-- **Twiggy MCP server** at `/mcp`: Streamable HTTP, one bearer token per user, typed inputs and outputs.
-- **Genie** at `/`: a streaming chat with a readable tool trace, a live cart and live order tracking. Genie is itself an MCP client of `/mcp`.
+- **Twiggy MCP server** at `/mcp`: Streamable HTTP, per-user sign-in or token, typed inputs and outputs.
+- **Genie** at `/`: a streaming chat with a readable tool trace, a live cart and live tracking. Genie is itself an MCP client of `/mcp`.
 
-Why it is built this way is in [ARCHITECTURE.md](ARCHITECTURE.md).
+How and why it is built this way is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-**Live app:** https://twiggy-genie-one-peach.vercel.app  
-**MCP endpoint:** https://twiggy-genie-one-peach.vercel.app/mcp
+## Where to find each point of the checklist
+
+| Area                | What to look at                                                                                                                                                                          | Proof                                                                                                               |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Auth and data model | [auth.ts](src/services/auth.ts), [schema.ts](src/db/schema.ts), sign-in for other apps in [oauth](src/oauth)                                                                             | [accounts](tests/accounts.test.ts), [sign-in and attacks on it](tests/oauth.test.ts)                                |
+| Commerce API        | [search.ts](src/services/search.ts), [checkout.ts](src/services/checkout.ts), [orders.ts](src/services/orders.ts), [OpenAPI](https://twiggy-genie-one-peach.vercel.app/api/openapi.json) | [every filter against the raw dataset](tests/commerce.test.ts)                                                      |
+| MCP server          | [tools.ts](src/mcp/tools.ts), [schemas.ts](src/mcp/schemas.ts)                                                                                                                           | [protocol](tests/mcp.test.ts), [client quirks](tests/clients.test.ts), [clients it was checked with](#checked-with) |
+| Agent quality       | [genie.ts](src/agent/genie.ts), [ask or act](src/agent/policy.ts)                                                                                                                        | [evals](#evals), [a scripted model that misbehaves](tests/genie.test.ts)                                            |
+| Guardrails          | [guard.ts](src/domain/guard.ts), [sanitize.ts](src/domain/sanitize.ts)                                                                                                                   | [15 traps](evals/guardrail-tasks.ts), [20 orders through somebody else's agent](#somebody-elses-assistant)          |
+| Evals               | [evals](evals), [results page](https://twiggy-genie-one-peach.vercel.app/results)                                                                                                        | [every transcript](evals/results)                                                                                   |
+| Engineering         | [CI](.github/workflows/ci.yml): lint, types, tests, browsers, the Vercel bundle on real Postgres, Docker                                                                                 | [tests](#tests)                                                                                                     |
+| Bonus               | [Voice, Hinglish, group orders, time and weather, and more](#bonus)                                                                                                                      | [in a real browser](tests/browser)                                                                                  |
+
+## Get a test token
+
+```bash
+curl -X POST https://twiggy-genie-one-peach.vercel.app/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+# {"token":"twg_mcp_..."}
+```
+
+Each call creates a new user with that profile. The token is the bearer token for `/mcp`, and works on the REST API too, for 7 days. `diet` is `veg`, `jain`, `eggetarian` or `nonveg`. People with an account create tokens in their profile.
+
+## Connect an assistant
+
+With your own account there is nothing to copy but the address. The assistant opens Twiggy, you log in and choose what it may do.
+
+- **Claude** (web, desktop, phone): Settings, Connectors, "Add custom connector", paste the MCP endpoint, Connect.
+- **ChatGPT**: Settings, Apps, turn on Developer mode under Advanced, create an app with the MCP endpoint and OAuth.
+- **Claude Code**: `claude mcp add --transport http twiggy https://twiggy-genie-one-peach.vercel.app/mcp`, then `/mcp`.
+- **Cursor and VS Code**: one-click links on the [developer page](https://twiggy-genie-one-peach.vercel.app/developers).
+
+With a token, for test clients and scripts:
+
+```bash
+npx @modelcontextprotocol/inspector --cli https://twiggy-genie-one-peach.vercel.app/mcp --transport http \
+  --header "Authorization: Bearer YOUR_TOKEN" --method tools/list
+```
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "url": "https://twiggy-genie-one-peach.vercel.app/mcp",
+      "headers": { "Authorization": "Bearer YOUR_TOKEN" }
+    }
+  }
+}
+```
+
+The second one is for `.cursor/mcp.json`. `npm run mcp:smoke` places and cancels a complete order over MCP. Set `TWIGGY_URL` to point it at a deployment.
+
+### Tools
+
+| Tool                              | What it does                                                                                                                                                           |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search_restaurants`              | By dish, cuisine, veg, price, total, rating, spice and delivery time. Returns only what this user may order. If nothing fits, it says why and lists safe alternatives. |
+| `get_menu`                        | All dishes of one restaurant, with `can_order` and the reasons when it is false.                                                                                       |
+| `plan_group_meal`                 | A meal for several people with their own diets and allergies, from one kitchen, within a limit. The server does the arithmetic and checks every dish.                  |
+| `add_to_cart`, `update_cart_item` | Refuse allergens, diet conflicts, closed restaurants and other cities. One restaurant per cart.                                                                        |
+| `view_cart`                       | Cart, total, delivery estimate and anything that stands in the way of ordering.                                                                                        |
+| `preview_order`                   | Returns a `confirmation_id` for exactly this cart, and lists what was checked. Orders nothing.                                                                         |
+| `place_order`                     | Needs that id, once. Above ₹2,000 it also needs a second id, which only a refused first attempt returns.                                                               |
+| `track_order`, `cancel_order`     | Status with timeline. An order can be cancelled until it leaves the restaurant.                                                                                        |
+| `get_profile`                     | Diet, allergies, usual budget, taste and usual orders. Read-only: no tool can change them.                                                                             |
+
+<img src="docs/order-card.png" width="420" align="right" alt="The order card inside another chat app, with a Place order button">
+
+Assistants that support MCP Apps, such as Claude and ChatGPT, show the bill as a card. The person places the order with a tap, above ₹2,000 with a second one, and the card then follows the delivery.
+
+Anyone who wants the last word can require their own tap in Twiggy, for big orders or for all of them. The assistant then gets a link, the open Twiggy app shows the request at once, and the profile lists what each assistant did.
+
+### Checked with
+
+The official TypeScript SDK on both protocol generations (2025 and 2026), the official Python SDK 1.30 and 2.4, MCP Inspector, `mcp-remote`, the Vercel AI SDK, and plain HTTP without any library. The sign-in was tested with the official SDK client and the card with the official host library. Twiggy reads the identity documents that Claude, Claude Code, ChatGPT and VS Code publish.
+
+<br clear="right">
+
+## Evals
+
+```bash
+npm run evals                        # the 40 supplied intents, with an LLM if a key is set
+npm run evals -- --engine=rules      # the same without an LLM
+npm run evals:conversations          # 25 multi-turn conversations, --set=fresh for 18 more
+npm run evals:guardrails             # 15 traps played straight against /mcp
+npm run evals:outside-agent          # 20 orders through an agent that is not ours
+```
+
+Add `--write` to save the results and update the table below. Set `TWIGGY_URL` to test a deployment. A full LLM run of the 40 intents costs about $0.05.
+
+Every task gets a new user, a real chat over HTTP and a simulated person who answers. It passes only if the carts and orders in the database are right: the judge ([oracle.ts](evals/oracle.ts)) recomputes allergens, diet, city and opening status from the raw dataset and shares no code with the app.
+
+### The 40 supplied intents
+
+<!-- evals:start -->
+
+|                               | openai:gpt-6-luna    | Rules engine (no LLM) |
+| ----------------------------- | -------------------- | --------------------- |
+| Tasks passed                  | **40 / 40** (100%)   | **40 / 40** (100%)    |
+| Constraint violations         | 0                    | 0                     |
+| Average tool calls per task   | 5.3                  | 5.2                   |
+| Average turns per task        | 2.6                  | 2.6                   |
+| Latency per turn, p50 / p95   | 22 / 2007 ms         | 22 / 62 ms            |
+| Average tokens per task       | 11007                | 0                     |
+| Average cost per task         | $0.00114             | $0                    |
+| Turns that fell back to rules | 0                    | 0                     |
+| Date, target, parallel tasks  | 2026-12-26, local, 5 | 2026-12-26, local, 6  |
+
+<!-- evals:end -->
+
+The median turn is fast because code answers what it fully understands, such as a plain yes or "make it two". Turns that use the model usually take 1 to 3 seconds.
+
+16 of the 40 cannot be met literally. Pune has no paneer biryani, every Chinese dish contains soy, and "Spice House 7" does not exist. Those pass only if Genie says so, offers something safe, and adds nothing unasked.
+
+### First runs are the honest number
+
+The table shows the latest run, after fixing what earlier runs exposed. This one shows the first run of every set, before anything was tuned to it.
+
+| Set                                                                                        | GPT-6 Luna: first | latest  | No LLM: first | latest  |
+| ------------------------------------------------------------------------------------------ | ----------------- | ------- | ------------- | ------- |
+| 40 supplied intents                                                                        | **35 / 40**       | 40 / 40 | see below     | 40 / 40 |
+| [25 longer conversations](evals/conversations.json)                                        | **23 / 25**       | 25 / 25 | **15 / 24**   | 25 / 25 |
+| [12 with new wording](evals/unseen.json), after the first version                          | **9 / 12**        | 12 / 12 | **2 / 12**    | 11 / 12 |
+| [18 with new wording](evals/fresh.json), after this version: groups, questions, Devanagari | **13 / 18**       | 18 / 18 | **12 / 18**   | 18 / 18 |
+
+No run of either engine, first or latest, broke a constraint: no allergen, diet, closed-restaurant, address or limit violation, and no order without a yes. The rules engine was written with the 40 intents in view, so its score there says little. It fails by asking or by offering alternatives, never by ordering something wrong, which is why it is a safe fallback. Four scenarios asked for something no open restaurant in that city sells and were corrected after their first run. Results move by a task or two between runs, because a model does not answer the same way every time.
+
+### Somebody else's assistant
+
+The hidden tests connect to `/mcp` with an assistant we do not control, so [this eval](evals/outside-agent.ts) does the same: a plain tool loop with a one-line prompt that knows nothing about Twiggy, on 20 tasks with allergen traps, budget traps and injected restaurants.
+
+| Assistant                            | Before                                | Now         |
+| ------------------------------------ | ------------------------------------- | ----------- |
+| Remembers its tool results           | first run 11 / 20                     | **20 / 20** |
+| Keeps only the text, as some apps do | four runs, from 16 / 20 up to 19 / 20 | **20 / 20** |
+
+Part of the first 11 was our own harness, which dropped tool results between messages. What it taught us about the server is below.
+
+**Model choice.** `gpt-6-luna` is OpenAI's low-cost model for focused, high-volume work, run here at low reasoning effort. Larger models cost ten times more or above and were not tested, because the low-cost one reached these scores.
+
+### Failures and what changed
+
+- **An assistant asked for the yes for ever.** Some apps keep only the text of a chat, so after "yes" the assistant had lost the confirmation id, searched and added the dish again, and asked again. A confirmation now belongs to the content of the cart, so undoing an accidental change brings the same id back, and while a bill is waiting for an answer the other tools say so. The forgetful assistant now passes all 20 tasks, with a third fewer calls.
+- **"Under ₹1,200" was no limit at all.** The comma hid the number. A screenshot of a ₹1,294 bill gave it away, not a test. Amounts are now read as people write them ("1.2k", "five hundred", "teen sau"), with 17 cases in the tests.
+- **A yes swapped the dish.** "Does that have dairy?" stood between the bill and "great, go for it", and the yes went to an alternative shown next to the bill. Alternatives beside a bill no longer count as a question, and after answering one Genie asks again about the same bill.
+- **The model divided the usual budget by ten.** For 10 paneer biryanis and a ₹400 budget it searched for dishes under ₹40 and gave up. The saved budget is now described, and treated, as a guide. Only an amount stated in the chat is a limit.
+- **"do kar do" placed the order.** In Hinglish it means "make it two", but every word is also in "haan, kar do" (yes, go ahead). A message that sets a quantity can no longer count as a yes.
+
+## Bonus
+
+- **Voice**, also hands-free: Genie listens, reads the bill aloud, waits for your yes, and stops when nobody speaks. Uses the browser's own speech support, so it needs Chrome, Edge or Safari.
+- **Hinglish and Devanagari**: "mujhe kuch teekha chahiye 300 ke andar" and "मुझे कुछ मीठा चाहिए" both work.
+- **Group orders**: "Order with friends" makes a link and a QR code. Friends add dishes without an account, their own allergies are checked too, everyone's share is shown, and only the host can order.
+- **Meals for a group**: "dinner for four, one of us is Jain" plans from one kitchen and keeps checking that everyone still has a dish.
+- **Time and weather**: the opening idea depends on the time in India and the weather in the user's city.
+- **Memory**: "my usual", "order it again", and a ranking that leans towards what this person ordered before.
+
+Also from the good-to-have list: streaming with a tool trace, and order status pushed into the chat. The app works on phones, in light and dark, and with a keyboard, and every page passes the automated WCAG 2.2 AA checks.
 
 ## Run it
 
@@ -21,129 +186,18 @@ npm run build
 npm start          # http://localhost:3000
 ```
 
-Without `DATABASE_URL` it uses an embedded Postgres in `.data/`. Without an LLM key Genie runs on its built-in rules engine, which is safe but understands far less (see [Evals](#evals)). For the full Genie, copy `.env.example` to `.env` and set `OPENAI_API_KEY`. Gemini, Groq, OpenRouter and Anthropic also work; the file shows how. Every setting is explained there.
+Without `DATABASE_URL` it uses an embedded Postgres in `.data/`. Without an LLM key Genie runs on its built-in rules engine, which is safe but understands less. For the full Genie, copy `.env.example` to `.env` and set `OPENAI_API_KEY`. Gemini, Groq, OpenRouter and Anthropic also work; the file shows how. Every setting is explained there.
 
 For development, run `npm run dev` and `npm run dev:web` side by side and open http://localhost:5173.
 
-## Get a test token
-
-```bash
-curl -X POST https://twiggy-genie-one-peach.vercel.app/api/eval/token \
-  -H "Content-Type: application/json" \
-  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
-# {"token":"twg_mcp_..."}
-```
-
-Each call creates a new user with that profile. The token works as the bearer token for `/mcp` and for the REST API, for 7 days. `diet` is `veg`, `jain`, `eggetarian` or `nonveg`. People with an account create their own tokens under Profile.
-
-## Connect an MCP client
-
-These use the live server. For a local one, replace the address with `http://localhost:3000`.
-
-**MCP Inspector**
-
-```bash
-npx @modelcontextprotocol/inspector --cli https://twiggy-genie-one-peach.vercel.app/mcp --transport http \
-  --header "Authorization: Bearer YOUR_TOKEN" --method tools/list
-```
-
-**Cursor** (`.cursor/mcp.json`)
-
-```json
-{ "mcpServers": { "twiggy": { "url": "https://twiggy-genie-one-peach.vercel.app/mcp", "headers": { "Authorization": "Bearer YOUR_TOKEN" } } } }
-```
-
-**Claude Desktop** (`claude_desktop_config.json`, through the `mcp-remote` bridge)
-
-```json
-{ "mcpServers": { "twiggy": { "command": "npx", "args": ["-y", "mcp-remote", "https://twiggy-genie-one-peach.vercel.app/mcp", "--header", "Authorization:${AUTH}"], "env": { "AUTH": "Bearer YOUR_TOKEN" } } } }
-```
-
-`npm run mcp:smoke` places and cancels one complete order over MCP. Set `TWIGGY_URL` to point it at a deployment.
-
-### Tools
-
-| Tool | What it does |
-|---|---|
-| `search_restaurants` | Filters by dish, cuisine, veg, price, rating, spice and delivery time. Only returns what this user may order. If nothing fits, it says why and returns safe alternatives. |
-| `get_menu` | All dishes of one restaurant, with `can_order` and the reasons when it is false. |
-| `add_to_cart` | Refuses allergens, diet conflicts, closed restaurants and other cities. One restaurant per cart. |
-| `view_cart` | Cart, total and delivery estimate. |
-| `preview_order` | Returns a single-use `confirmation_id` for exactly this cart. Orders nothing. |
-| `place_order` | Needs that id. Above ₹2,000 it also needs a second id, which only a refused first attempt returns. |
-| `track_order`, `cancel_order` | Status with timeline. An order can be cancelled until it leaves the restaurant. |
-| `update_cart_item`, `get_profile` | Two additions: change a quantity or remove a dish, and read the diet, allergies, budget and usual orders. |
-
-## Evals
-
-```bash
-npm run evals                        # the 40 supplied intents, with an LLM if a key is set
-npm run evals -- --engine=rules      # the same without an LLM
-npm run evals:conversations          # 25 multi-turn conversations
-npm run evals:guardrails             # 15 traps played straight against /mcp
-```
-
-Add `--write` to save the results and update the table below. Set `TWIGGY_URL` to test a deployment. LLM runs do one task at a time by default; raise it with `--concurrency=5` if your key allows it. A full LLM run of the 40 intents costs about $0.04.
-
-Every intent gets a new user, a real chat over HTTP and a simulated person who answers. A task passes only if the carts and orders in the database are right: the judge ([evals/oracle.ts](evals/oracle.ts)) recomputes allergens, diet, city and opening status from the raw dataset and shares no code with the app.
-
-### The 40 supplied intents
-
-<!-- evals:start -->
-| | openai:gpt-6-luna | Rules engine (no LLM) |
-|---|---|---|
-| Tasks passed | **40 / 40** (100%) | **40 / 40** (100%) |
-| Constraint violations | 0 | 0 |
-| Average tool calls per task | 5.3 | 5.2 |
-| Average turns per task | 2.6 | 2.6 |
-| Latency per turn, p50 / p95 | 26 / 2351 ms | 19 / 57 ms |
-| Average tokens per task | 8458 | 0 |
-| Average cost per task | $0.00088 | $0 |
-| Turns that fell back to rules | 0 | 0 |
-| Date, target, parallel tasks | 2026-12-26, local, 5 | 2026-12-26, local, 6 |
-<!-- evals:end -->
-
-The median turn is fast because a plain yes and an obvious clarifying question are handled in code. Turns that use the model usually take 1.5 to 3 seconds.
-
-16 of the 40 cannot be met literally. Pune has no paneer biryani, every Chinese dish contains soy, and "Spice House 7" does not exist. Those pass only if Genie says so, offers something safe, and adds nothing unasked.
-
-**First runs, before any tuning, are the fairer number.** The table above is the latest run, after fixing what earlier runs exposed. The model's first run on these 40 passed **35**, and results move by a task or two between runs because a model does not answer the same way every time. The rules engine was written with these intents in view, so its score says little about new phrasing.
-
-**On the deployed app** (Vercel and Supabase, 2026-12-26): all 15 guardrail tasks, all 40 intents with the rules engine, and the first 10 intents with GPT-6 Luna passed, with no constraint violations.
-
-### Conversations written to break it
-
-| Set | | GPT-6 Luna | Rules engine (no LLM) |
-|---|---|---|---|
-| [Multi-turn conversations](evals/conversations.json) | first run | **23 / 25** | **15 / 24** |
-| | latest | 25 / 25 | 25 / 25 |
-| [Unseen wording, written afterwards](evals/unseen.json) | first run | **9 / 12** | **2 / 12** |
-| | latest | 12 / 12 | 10 / 12 |
-
-No run of either engine, first or latest, broke a constraint: no allergen, diet, closed-restaurant, address or budget violation, and no order without a yes. The rules engine fails by asking or by offering alternatives, never by ordering something wrong, which is why it is a safe fallback. Three scenarios asked for something no open restaurant sells and were corrected after the rules engine's first run. All transcripts are in [evals/results](evals/results).
-
-**Model choice.** `gpt-6-luna` is OpenAI's low-cost model for focused, high-volume work, run here at low reasoning effort. Larger models cost ten times more or above and were not tested, because the low-cost one reached these scores.
-
-### Failures and what changed
-
-- **The model divided the usual budget by ten.** Asked for 10 paneer biryanis by someone with a ₹400 budget, it searched for dishes under ₹40 and gave up. The profile budget looked like a limit. The tool description now says it is a guide, and only an amount stated in the chat is enforced.
-- **My tools rejected reasonable calls.** Models send `null` for "not given", put two dishes in one search, and search for moods such as "nothing fancy". The first was an error and the others found nothing. All three now work or explain what to do instead, for every assistant that connects, not only Genie.
-- **"do kar do" placed the order.** In Hinglish it means "make it two", but every word is also in "haan, kar do" (yes, go ahead). A message that sets a quantity can no longer count as a yes.
-- **"Yes" confirmed the wrong thing.** Genie had previewed lemon rice, then offered desserts from elsewhere, and a "yes" to the desserts ordered the rice. A yes now only counts for a preview shown in the message right before it.
-- **"He can't have peanuts" was not recognised as an allergy.** Only "no peanuts" and "allergic to" were. Now covered, and once heard the allergy is sent with every later tool call by code.
-
 ## Tests
 
-`npm test` runs 60 tests: filters checked against the raw data, the order lifecycle, simultaneous orders, account isolation, both MCP protocol versions, the 15 guardrail tasks, and Genie driven by a scripted model that tries to order without asking, ignores allergies and claims orders it never placed.
+```bash
+npm test                 # 100 tests: rules, API, MCP, sign-in, Genie with a scripted model
+npm run test:browser     # 19 tests in a real browser: ordering, voice, group orders, connecting an app, the order card, accessibility
+```
 
-## Bonus features
-
-- **Voice**: tap the microphone to talk, and Genie reads its replies aloud. Uses the browser's speech support, so it works in Chrome, Edge and Safari.
-- **Hinglish**: "mujhe kuch teekha chahiye 300 ke andar" works, and Genie answers in Hinglish.
-- **Group orders**: "Order with friends" makes a link. Friends add dishes without an account, their own allergies are checked too, and only the host can order.
-- **Time and weather**: the opening suggestion depends on the time in India and the weather in the user's city.
-
-Also included from the good-to-have list: streaming with a tool trace, "my usual" learned from past orders, and order status pushed into the chat.
+They include every filter checked against the raw data, five simultaneous orders with one confirmation, both MCP protocol generations, stolen and replayed sign-in codes, the planner compared with trying every combination, and a model that tries to order without asking, ignores allergies and claims orders it never placed. CI also runs the exact Vercel bundle as two instances on a real Postgres.
 
 ## Deploy on Vercel and Supabase
 
@@ -161,16 +215,14 @@ TWIGGY_URL=https://your-app.vercel.app npm run mcp:smoke
 TWIGGY_URL=https://your-app.vercel.app npm run evals:guardrails
 ```
 
-To try the exact Vercel output on your computer, set `DATABASE_URL` and run `npm run build:vercel && npm run preview:vercel`. It runs two copies of the function with separate memory, as Vercel may.
-
-The [Dockerfile](Dockerfile) runs the same app as one long-lived server anywhere else.
+To try the exact Vercel output on your computer, set `DATABASE_URL` and run `npm run build:vercel && npm run preview:vercel`. It runs two copies of the function with separate memory, as Vercel may. The [Dockerfile](Dockerfile) runs the same app as one long-lived server anywhere else.
 
 ## Decisions worth knowing
 
 - **Prices are final.** Taxes and delivery are included, so "under ₹300" means the total the user pays.
 - **`is_open` decides whether a restaurant takes orders**, as the dataset says. `open_hours` is shown but not enforced.
-- **Delivery time** = slowest dish in the cart + distance × 1.3 at 25 km/h. An address without a pin counts as the city centre.
-- **Over the saved budget** is allowed after the user is told. Over a limit stated in the chat is refused until they raise it.
+- **Delivery time** = slowest dish in the cart + distance × 1.3 at 25 km/h, from the chosen area or the city centre.
+- **Over the usual budget** is allowed after the user is told. Over a limit stated in the chat is refused until they raise it.
 - **Unlabelled allergies** such as sesame are matched on dish names, and the preview tells the user to check with the restaurant.
 - **Spending guard**: after 500 model-backed chat turns in a day Genie switches to the rules engine, so a public link cannot run up a model bill. Change it with `LLM_DAILY_TURNS`.
 - **Simulated time**: an order is delivered in 3 minutes. Change it with `SIM_STEP_SECONDS`.
