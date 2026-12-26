@@ -12,7 +12,16 @@ for (const era of ['legacy', 'auto'] as const) {
   test(`all required tools are listed with input and output schemas (${era} protocol)`, async () => {
     const { client } = await connectAs({ diet: 'veg', city: 'Bengaluru' }, era);
     const { tools } = await client.listTools();
-    for (const name of ['search_restaurants', 'get_menu', 'add_to_cart', 'view_cart', 'preview_order', 'place_order', 'track_order', 'cancel_order']) {
+    for (const name of [
+      'search_restaurants',
+      'get_menu',
+      'add_to_cart',
+      'view_cart',
+      'preview_order',
+      'place_order',
+      'track_order',
+      'cancel_order',
+    ]) {
       const tool = tools.find((t) => t.name === name);
       assert.ok(tool?.inputSchema && tool.outputSchema && tool.description, name);
     }
@@ -22,7 +31,11 @@ for (const era of ['legacy', 'auto'] as const) {
 
 test('requests without a valid token get 401 and a challenge', async () => {
   for (const headers of [{}, { Authorization: 'Bearer nope' }] as Record<string, string>[]) {
-    const res = await fetch('http://localhost:3203/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' });
+    const res = await fetch('http://localhost:3203/mcp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}',
+    });
     assert.equal(res.status, 401);
     assert.match(res.headers.get('www-authenticate')!, /^Bearer/);
   }
@@ -31,14 +44,42 @@ test('requests without a valid token get 401 and a challenge', async () => {
 test('a plain script without MCP headers gets a plain JSON answer', async () => {
   const { getToken } = await import('../evals/client.ts');
   const token = await getToken({ diet: 'veg', city: 'Bengaluru' });
-  const call = { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'get_menu', arguments: { restaurant_id: 'R001' } } };
-  for (const headers of [{ Accept: '*/*', 'Content-Type': 'application/json' }, { Accept: 'application/json', 'Content-Type': 'application/json' }, { Accept: '*/*', 'Content-Type': 'text/plain' }]) {
-    const res = await fetch('http://localhost:3203/mcp', { method: 'POST', headers: { ...headers, Authorization: `Bearer ${token}` }, body: JSON.stringify(call) });
+  const call = {
+    jsonrpc: '2.0',
+    id: 7,
+    method: 'tools/call',
+    params: { name: 'get_menu', arguments: { restaurant_id: 'R001' } },
+  };
+  for (const headers of [
+    { Accept: '*/*', 'Content-Type': 'application/json' },
+    { Accept: 'application/json', 'Content-Type': 'application/json' },
+    { Accept: '*/*', 'Content-Type': 'text/plain' },
+  ]) {
+    const res = await fetch('http://localhost:3203/mcp', {
+      method: 'POST',
+      headers: { ...headers, Authorization: `Bearer ${token}` },
+      body: JSON.stringify(call),
+    });
     assert.equal(res.status, 200);
-    const body = await res.json() as any;
+    const body = (await res.json()) as any;
     assert.equal(body.id, 7);
     assert.equal(body.result.structuredContent.dishes.length, 25);
   }
+});
+
+test('a client that reads only event streams gets one', async () => {
+  const { getToken } = await import('../evals/client.ts');
+  const res = await fetch('http://localhost:3203/mcp', {
+    method: 'POST',
+    headers: {
+      Accept: 'text/event-stream',
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${await getToken({ city: 'Pune' })}`,
+    },
+    body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}',
+  });
+  assert.match(res.headers.get('content-type')!, /^text\/event-stream/);
+  assert.match(await res.text(), /^(?:event: message\n)?data: \{.*search_restaurants/ms);
 });
 
 test('camelCase and short argument names are understood', async () => {

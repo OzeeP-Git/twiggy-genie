@@ -1,0 +1,515 @@
+<!doctype html>
+<!--
+  The order card that Claude, ChatGPT and other apps show inside their chat (MCP Apps, protocol 2026-01-26).
+  It shows the bill of preview_order, lets the person place the order with their own tap, and then follows it live.
+  One file without dependencies: hosts run it in a sandbox that cannot load anything else.
+  Everything from the server is written with textContent, never as HTML.
+-->
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Twiggy order</title>
+    <style>
+      :root {
+        --paper: #ffffff;
+        --ink: #12241a;
+        --soft: #55675c;
+        --line: #d3ddd5;
+        --leaf: #0c5a34;
+        --on-leaf: #ffffff;
+        --wash: #e6f0ea;
+        --warn: #7a5200;
+        --warn-wash: #fdf1cf;
+        --bad: #b3261e;
+      }
+      :root[data-theme='dark'] {
+        --paper: #18211c;
+        --ink: #e8f0ea;
+        --soft: #a3b5aa;
+        --line: #324038;
+        --leaf: #5cc48b;
+        --on-leaf: #0a2214;
+        --wash: #20362a;
+        --warn: #f4cf74;
+        --warn-wash: #3a2f12;
+        --bad: #ff8f85;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        font:
+          15px/1.45 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+        color: var(--ink);
+        background: transparent;
+        padding: 2px;
+      }
+      main {
+        max-width: 460px;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 16px 18px;
+        display: grid;
+        gap: 12px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+      }
+      h1 {
+        font-size: 18px;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+      }
+      ul,
+      ol {
+        list-style: none;
+        padding: 0;
+        display: grid;
+        gap: 7px;
+      }
+      .soft {
+        color: var(--soft);
+        font-size: 13.5px;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .items {
+        border-block: 1.5px dashed var(--line);
+        padding-block: 11px;
+      }
+      .items li {
+        display: flex;
+        gap: 9px;
+        align-items: flex-start;
+      }
+      .items .name {
+        flex: 1;
+        min-width: 0;
+      }
+      .mark {
+        flex: none;
+        width: 14px;
+        height: 14px;
+        margin-top: 4px;
+        border: 1.6px solid;
+        border-radius: 3px;
+        display: grid;
+        place-items: center;
+      }
+      .mark::after {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .veg {
+        color: #1b9a50;
+      }
+      .egg {
+        color: #d18e0a;
+      }
+      .nonveg {
+        color: #b0502f;
+      }
+      .nonveg::after {
+        border-radius: 0;
+        clip-path: polygon(50% 0, 100% 100%, 0 100%);
+      }
+      .total {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .total strong {
+        font-size: 21px;
+      }
+      .checks {
+        gap: 4px;
+      }
+      .checks li {
+        display: flex;
+        gap: 8px;
+        font-size: 13.5px;
+        color: var(--soft);
+      }
+      .checks li::before {
+        content: '✓';
+        color: var(--leaf);
+        font-weight: 700;
+      }
+      .warn {
+        background: var(--warn-wash);
+        color: var(--warn);
+        padding: 7px 11px;
+        border-radius: 8px;
+        font-size: 13.5px;
+        font-weight: 550;
+      }
+      .bad {
+        color: var(--bad);
+        font-size: 13.5px;
+        font-weight: 550;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      button {
+        font: inherit;
+        font-weight: 600;
+        min-height: 42px;
+        padding: 0 16px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+      }
+      button.main {
+        flex: 1 1 60%;
+        background: var(--leaf);
+        border-color: var(--leaf);
+        color: var(--on-leaf);
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      button:focus-visible {
+        outline: 3px solid #f2b52b;
+        outline-offset: 2px;
+      }
+      button.plain {
+        border: 0;
+        padding: 0;
+        min-height: 32px;
+        color: var(--soft);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .steps {
+        gap: 0;
+      }
+      .steps li {
+        position: relative;
+        display: flex;
+        justify-content: space-between;
+        padding: 4px 0 4px 26px;
+        color: var(--soft);
+      }
+      .steps li::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 9px;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        border: 2px solid var(--line);
+        background: var(--paper);
+        z-index: 1;
+      }
+      .steps li + li::after {
+        content: '';
+        position: absolute;
+        left: 5px;
+        bottom: calc(100% - 11px);
+        height: calc(100% - 8px);
+        width: 2px;
+        background: var(--line);
+      }
+      .steps .done,
+      .steps .now {
+        color: var(--ink);
+      }
+      .steps .done::before,
+      .steps .now::before {
+        background: var(--leaf);
+        border-color: var(--leaf);
+      }
+      .steps .done::after,
+      .steps .now::after {
+        background: var(--leaf);
+      }
+      .steps .now {
+        font-weight: 650;
+      }
+      .steps .now::before {
+        box-shadow: 0 0 0 4px #f2b52b;
+      }
+      footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      code {
+        font-size: 12.5px;
+        color: var(--soft);
+      }
+    </style>
+  </head>
+  <body>
+    <main id="card" aria-live="polite"><p class="soft">Getting your order ready…</p></main>
+    <script>
+      'use strict';
+      const card = document.getElementById('card');
+      const rupees = (n) => '₹' + Number(n).toLocaleString('en-IN');
+      const clock = (iso) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+      const STEPS = [
+        ['PLACED', 'Placed'],
+        ['ACCEPTED', 'Accepted'],
+        ['PREPARING', 'Preparing'],
+        ['OUT_FOR_DELIVERY', 'On the way'],
+        ['DELIVERED', 'Delivered'],
+      ];
+      const FOOD = { veg: 'Vegetarian', egg: 'Contains egg', nonveg: 'Non-vegetarian' };
+
+      /** el('p.soft', 'text') makes <p class="soft">text</p>. Children are nodes or plain text, never HTML. */
+      function el(spec, ...children) {
+        const [tag, ...classes] = spec.split('.');
+        const node = document.createElement(tag);
+        node.className = classes.join(' ');
+        node.append(...children.flat().filter((c) => c != null && c !== false));
+        return node;
+      }
+      function button(label, onClick, look = '') {
+        const node = el('button' + look, label);
+        node.type = 'button';
+        node.addEventListener('click', onClick);
+        return node;
+      }
+      const show = (...nodes) => card.replaceChildren(...nodes.flat().filter(Boolean));
+
+      // ---- Talking to the app around this card: JSON-RPC over postMessage ----
+      let nextId = 1;
+      const waiting = new Map();
+      const post = (message) => parent.postMessage({ jsonrpc: '2.0', ...message }, '*');
+      const request = (method, params) =>
+        new Promise((resolve, reject) => {
+          const id = nextId++;
+          waiting.set(id, { resolve, reject });
+          post({ id, method, params });
+        });
+
+      addEventListener('message', ({ source, data }) => {
+        if (source !== parent || !data || data.jsonrpc !== '2.0') return;
+        if (data.id !== undefined && !data.method) {
+          const call = waiting.get(data.id);
+          waiting.delete(data.id);
+          if (call) data.error ? call.reject(new Error(data.error.message)) : call.resolve(data.result);
+          return;
+        }
+        if (data.method === 'ui/notifications/tool-result') return receive(data.params);
+        if (data.method === 'ui/notifications/tool-cancelled') return show(el('p.soft', 'This was cancelled.'));
+        if (data.method === 'ui/notifications/host-context-changed') return dress(data.params);
+        if (data.id === undefined) return;
+        // The only request a host sends us is "you are about to be removed", and ping.
+        if (data.method === 'ui/resource-teardown') clearTimeout(timer);
+        post({ id: data.id, result: {} });
+      });
+
+      const dress = (context) => {
+        if (context && context.theme) document.documentElement.dataset.theme = context.theme;
+      };
+      if (matchMedia('(prefers-color-scheme: dark)').matches) dress({ theme: 'dark' });
+
+      /** Calls a Twiggy tool through the app. Refusals come back as { error }, with the server's code and message. */
+      async function tool(name, args = {}) {
+        const result = await request('tools/call', { name, arguments: args });
+        return unpack(result);
+      }
+      function unpack(result) {
+        const text = ((result && result.content) || []).find((c) => c.type === 'text');
+        if (!result.isError && result.structuredContent) return result.structuredContent;
+        try {
+          return JSON.parse(text.text);
+        } catch {
+          return { error: { code: 'UNKNOWN', message: (text && text.text) || 'Something went wrong. Try again.' } };
+        }
+      }
+      /** Lets the assistant know what the person just did here, so that it does not ask again. */
+      const tell = (text) =>
+        request('ui/update-model-context', { content: [{ type: 'text', text }] }).catch(() => undefined);
+
+      // ---- What to show ----
+      let timer;
+      function receive(result) {
+        const data = unpack(result);
+        if (data.confirmation_id) return bill(data);
+        if (data.order) return track(data.order);
+        if (data.error) refused(data.error);
+      }
+
+      function bill(p, problem) {
+        clearTimeout(timer);
+        const over = p.over_budget && p.usual_budget != null ? p.total - p.usual_budget : 0;
+        const place = button('Place order, ' + rupees(p.total), () => order(p, place), '.main');
+        show(
+          el('header', el('h1', p.restaurant.name), el('span.soft.num', 'about ' + p.eta_minutes + ' min')),
+          items(p.items),
+          el('div.total', el('span', 'Total, all included'), el('strong.num', rupees(p.total))),
+          p.checks && el('ul.checks', p.checks.map((c) => el('li', c))),
+          over > 0 && el('p.warn', rupees(over) + ' over your usual ' + rupees(p.usual_budget)),
+          p.warnings
+            .filter((w) => /^(Restaurants do not label|This meal is for)/.test(w))
+            .map((w) => el('p.warn', w.replace('The user should', 'Please'))),
+          el('p.soft', 'To ' + p.deliver_to),
+          problem && el('p.bad', problem),
+          el('div.actions', place, button('Not now', () => later(p))),
+        );
+        return place;
+      }
+
+      const items = (list) =>
+        el(
+          'ul.items',
+          list.map((i) => {
+            const mark = el('span.mark.' + (i.veg_type || 'veg'));
+            mark.setAttribute('role', 'img');
+            mark.setAttribute('aria-label', FOOD[i.veg_type] || FOOD.veg);
+            return el(
+              'li',
+              i.veg_type && mark,
+              el('span.name', i.name, i.added_by && el('span.soft', ' for ' + i.added_by)),
+              el('span.soft.num', '× ' + i.quantity),
+              el('span.num', rupees(i.price * i.quantity)),
+            );
+          }),
+        );
+
+      /** The person's own tap. The server still checks everything, and asks a second time above ₹2,000. */
+      async function order(p, place, second) {
+        place.disabled = true;
+        place.textContent = 'Placing…';
+        const args = { confirmation_id: p.confirmation_id };
+        if (second) args.second_confirmation_id = second;
+        if (p.over_budget) args.accept_over_budget = true; // the card says so, right above the button
+        let reply;
+        try {
+          reply = await tool('place_order', args);
+        } catch (error) {
+          return bill(p, 'Could not reach Twiggy: ' + error.message);
+        }
+        if (reply.order) {
+          tell('The user placed this order by tapping "Place order" in the card: ' + reply.order.order_id + '. Do not place it again.');
+          return track(reply.order);
+        }
+        const { code, message, second_confirmation_id, approve_url } = reply.error;
+        if (code === 'SECOND_CONFIRMATION_REQUIRED') {
+          const again = bill(p, rupees(p.total) + ' is a big order. Tap once more to confirm.');
+          again.textContent = 'Yes, order for ' + rupees(p.total);
+          again.replaceWith(button(again.textContent, (e) => order(p, e.currentTarget, second_confirmation_id), '.main'));
+        } else if (code === 'APPROVAL_REQUIRED') {
+          approve(p, args, approve_url);
+        } else if (code === 'CONFIRMATION_USED') {
+          track((await tool('track_order', { order_id: reply.error.order_id })).order);
+        } else {
+          stale(message);
+        }
+      }
+
+      /** This person wants the last word in Twiggy itself. Open it, and notice when they have approved. */
+      function approve(p, args, url) {
+        show(
+          el('header', el('h1', p.restaurant.name), el('strong.num', rupees(p.total))),
+          el('p', 'You asked to approve orders from assistants in Twiggy.'),
+          el('div.actions', button('Open Twiggy to approve', () => request('ui/open-link', { url }), '.main')),
+        );
+        const until = Date.now() + 10 * 60000;
+        const check = async () => {
+          const reply = await tool('place_order', args).catch(() => null);
+          if (reply && reply.order) return track(reply.order);
+          if (reply && reply.error && reply.error.code !== 'APPROVAL_REQUIRED') return refused(reply.error);
+          if (Date.now() < until) timer = setTimeout(check, 4000);
+        };
+        timer = setTimeout(check, 4000);
+      }
+
+      function later(p) {
+        tell('The user tapped "Not now". Nothing was ordered. The cart is saved.');
+        show(
+          el('p', 'Nothing was ordered. Your cart from ' + p.restaurant.name + ' is saved.'),
+          el('div.actions', button('Show the bill again', () => refresh())),
+        );
+      }
+
+      function stale(message) {
+        show(
+          el('p.bad', message.replace(/ Call preview_order[^.]*\./, '')),
+          el('div.actions', button('Show the current bill', () => refresh(), '.main')),
+        );
+      }
+      const refused = (error) => show(el('p.bad', error.message));
+      async function refresh() {
+        const reply = await tool('preview_order').catch((e) => ({ error: { message: e.message } }));
+        if (reply.confirmation_id) bill(reply);
+        else refused(reply.error);
+      }
+
+      function track(o, problem) {
+        clearTimeout(timer);
+        const at = STEPS.findIndex(([status]) => status === o.status);
+        const over = o.status === 'DELIVERED' || o.status === 'CANCELLED';
+        const steps = STEPS.map(([status, label], i) => {
+          const event = o.timeline.find((e) => e.status === status);
+          const step = el('li' + (i < at ? '.done' : i === at ? '.now' : ''), label, event && el('time.soft.num', clock(event.at)));
+          if (i === at) step.setAttribute('aria-current', 'step');
+          return step;
+        });
+        show(
+          el('header', el('h1', o.restaurant.name), el('strong.num', rupees(o.total))),
+          el('p.soft', o.items.map((i) => i.quantity + ' × ' + i.name).join(', ')),
+          o.status === 'CANCELLED' ? el('p.warn', 'Cancelled') : el('ol.steps', steps),
+          problem && el('p.bad', problem),
+          el('footer', el('code', o.order_id), o.cancellable && button('Cancel order', (e) => cancel(o, e.currentTarget), '.plain')),
+        );
+        if (!over) timer = setTimeout(() => follow(o), 5000);
+      }
+      async function follow(o) {
+        const reply = await tool('track_order', { order_id: o.order_id }).catch(() => null);
+        track((reply && reply.order) || o);
+      }
+      async function cancel(o, link) {
+        if (link.dataset.sure !== 'yes') {
+          clearTimeout(timer); // redrawing now would take the question away
+          link.dataset.sure = 'yes';
+          link.textContent = 'Tap again to cancel it';
+          timer = setTimeout(() => follow(o), 6000);
+          return;
+        }
+        const reply = await tool('cancel_order', { order_id: o.order_id }).catch((e) => ({ error: { message: e.message } }));
+        if (reply.order) tell('The user cancelled order ' + o.order_id + ' in the card.');
+        track(reply.order || o, reply.error && reply.error.message);
+      }
+
+      // ---- Start ----
+      new ResizeObserver(() => {
+        const { width, height } = document.documentElement.getBoundingClientRect();
+        post({ method: 'ui/notifications/size-changed', params: { width: Math.ceil(width), height: Math.ceil(height) } });
+      }).observe(document.documentElement);
+
+      request('ui/initialize', {
+        appInfo: { name: 'twiggy-order-card', version: '1.0.0' },
+        appCapabilities: {},
+        protocolVersion: '2026-01-26',
+      }).then((host) => {
+        dress(host.hostContext);
+        post({ method: 'ui/notifications/initialized' });
+      });
+    </script>
+  </body>
+</html>
