@@ -1,6 +1,10 @@
-/** One idempotent schema for hosted Postgres (15+) and the embedded PGlite used locally and in tests. */
 /** Raise this when the schema changes. Servers skip the setup when the database already has this version. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
+
+/**
+ * One idempotent schema for hosted Postgres (15+) and the embedded PGlite used locally and in tests.
+ * Changes only ever add things, so the version that is still running keeps working during a deploy.
+ */
 export const schema = `
 create table if not exists users (
   id uuid primary key,
@@ -21,11 +25,12 @@ create table if not exists profiles (
   lng double precision not null,
   updated_at timestamptz not null default now()
 );
+-- session: Twiggy's own web app. mcp: a token the user created. oauth: issued to a connected assistant.
 create table if not exists access_tokens (
   id uuid primary key,
   user_id uuid not null references users(id) on delete cascade,
   token_hash text not null unique,
-  kind text not null check (kind in ('session', 'mcp')),
+  kind text not null check (kind in ('session', 'mcp', 'oauth')),
   label text not null default '',
   created_at timestamptz not null default now(),
   expires_at timestamptz not null
@@ -162,6 +167,116 @@ create table if not exists llm_usage (
   day date primary key,
   turns integer not null
 );
+
+-- How much a person wants to be involved when an assistant other than Genie orders for them.
+alter table profiles add column if not exists approval text not null default 'chat' check (approval in ('chat', 'big', 'always'));
+alter table profiles add column if not exists area text;
+-- What the bill was for: a hash of the dishes, prices, address and food rules. Replaces cart_version for this purpose.
+alter table confirmations add column if not exists cart_hash text;
+alter table confirmations add column if not exists requested_by text;
+alter table confirmations add column if not exists approval_requested_at timestamptz;
+alter table confirmations add column if not exists approved_at timestamptz;
+alter table confirmations add column if not exists declined_at timestamptz;
+alter table orders add column if not exists placed_via text not null default 'Twiggy';
+-- Who is eating, after a meal was planned for several people. Lets the preview check that everyone still has a dish.
+alter table carts add column if not exists party jsonb;
+
+-- Signing in from Claude, ChatGPT and other apps (OAuth 2.1). Deleting a grant disconnects the app.
+create table if not exists oauth_clients (
+  id text primary key,
+  name text not null,
+  redirect_uris text[] not null,
+  created_at timestamptz not null default now()
+);
+create table if not exists oauth_requests (
+  id text primary key,
+  client_id text not null,
+  client_name text not null,
+  redirect_uri text not null,
+  state text,
+  code_challenge text not null,
+  scopes text[] not null,
+  resource text not null,
+  expires_at timestamptz not null
+);
+create table if not exists oauth_grants (
+  id uuid primary key,
+  user_id uuid not null references users(id) on delete cascade,
+  client_id text not null,
+  client_name text not null,
+  redirect_host text not null,
+  scopes text[] not null,
+  resource text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists oauth_grants_user on oauth_grants(user_id);
+create table if not exists oauth_codes (
+  code_hash text primary key,
+  grant_id uuid not null references oauth_grants(id) on delete cascade,
+  redirect_uri text not null,
+  code_challenge text not null,
+  expires_at timestamptz not null,
+  used_at timestamptz
+);
+create table if not exists oauth_refresh_tokens (
+  token_hash text primary key,
+  grant_id uuid not null references oauth_grants(id) on delete cascade,
+  expires_at timestamptz not null,
+  used_at timestamptz
+);
+alter table access_tokens drop constraint if exists access_tokens_kind_check;
+alter table access_tokens add constraint access_tokens_kind_check check (kind in ('session', 'mcp', 'oauth'));
+alter table access_tokens add column if not exists grant_id uuid references oauth_grants(id) on delete cascade;
+alter table access_tokens add column if not exists scopes text[] not null default '{read,order}';
+alter table access_tokens add column if not exists last_used_at timestamptz;
+
+-- What assistants did on someone's account, shown to that person.
+create table if not exists assistant_activity (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references users(id) on delete cascade,
+  assistant text not null,
+  tool text not null,
+  ok boolean not null,
+  detail text not null,
+  at timestamptz not null default now()
+);
+create index if not exists assistant_activity_user on assistant_activity(user_id, id desc);
+
+-- Counted here and not in memory, so limits hold across server instances.
+create table if not exists rate_limits (
+  key text primary key,
+  hits integer not null,
+  resets_at timestamptz not null
+);
 `;
-/** Supabase serves every table in "public" through its web API. Row security without policies closes that door; our own connection owns the tables and is not affected. */
-export const TABLES = ['users', 'profiles', 'access_tokens', 'restaurants', 'dishes', 'carts', 'cart_items', 'group_orders', 'group_guests', 'orders', 'order_items', 'order_events', 'confirmations', 'conversations', 'messages', 'llm_usage', 'schema_version'];
+
+/**
+ * Supabase serves every table in "public" through its web API. Row security without policies closes that door.
+ * Our own connection owns the tables and is not affected.
+ */
+export const TABLES = [
+  'users',
+  'profiles',
+  'access_tokens',
+  'restaurants',
+  'dishes',
+  'carts',
+  'cart_items',
+  'group_orders',
+  'group_guests',
+  'orders',
+  'order_items',
+  'order_events',
+  'confirmations',
+  'conversations',
+  'messages',
+  'llm_usage',
+  'oauth_clients',
+  'oauth_requests',
+  'oauth_grants',
+  'oauth_codes',
+  'oauth_refresh_tokens',
+  'assistant_activity',
+  'rate_limits',
+  'schema_version',
+];

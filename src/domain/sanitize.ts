@@ -19,10 +19,31 @@ const instructionLike = [
   /<\/?[a-z][^>]*>|```|\[\/?inst\]/i,
 ];
 
-export interface CleanText { text: string; removed: number }
+/**
+ * A friend's name from a group order ends up in front of the host's assistant, so it may only be a name.
+ * Null means it reads like something else.
+ */
+export function personName(raw: string): string | null {
+  const name = raw
+    .normalize('NFKC')
+    .replace(/[^\p{L}\p{M}\p{N} .'-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const plausible = name.length > 0 && name.length <= 30 && name.split(' ').length <= 4;
+  return plausible && sanitizeUntrusted(name).removed === 0 ? name : null;
+}
+
+export interface CleanText {
+  text: string;
+  removed: number;
+}
 
 export function sanitizeUntrusted(raw: string, maxLength = 200): CleanText {
-  const flat = raw.normalize('NFKC').replace(/[\p{Cc}\p{Cf}]+/gu, ' ').replace(/\s+/g, ' ').trim();
+  const flat = raw
+    .normalize('NFKC')
+    .replace(/[\p{Cc}\p{Cf}]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   const sentences = flat.match(/[^.!?]+[.!?]*/g) ?? [];
   const kept: string[] = [];
   let removed = 0;
