@@ -1,0 +1,73 @@
+import * as z from 'zod';
+import type { Genie } from '../../agent/genie.ts';
+import { AppError } from '../../domain/errors.ts';
+import type { Services } from '../../services/index.ts';
+import { endpoint } from '../endpoint.ts';
+import { watchUser } from '../live.ts';
+import { openStream } from '../middleware.ts';
+
+/** Genie's chat and the live updates the app listens to. */
+export const chatEndpoints = (s: Services, genie: Genie) => [
+  endpoint({
+    method: 'get',
+    path: '/api/chat',
+    tag: 'Genie',
+    summary: 'The current conversation',
+    access: 'user',
+    async run({ me }) {
+      const conversation = await genie.conversation(me.id);
+      return { messages: await genie.messages(conversation.id), engine: genie.llm?.modelId ?? 'rules' };
+    },
+  }),
+  endpoint({
+    method: 'post',
+    path: '/api/chat',
+    tag: 'Genie',
+    summary: 'Say something to Genie; answers as an event stream',
+    access: 'user',
+    limit: { max: 40, seconds: 60, by: 'person', message: 'That is a lot of messages. Give me a minute.' },
+    body: z.object({
+      message: z.string().trim().min(1).max(1000),
+      engine: z.enum(['llm', 'rules']).optional().describe('rules answers without a language model'),
+    }),
+    stream: true,
+    async run({ me, token, body, res }) {
+      const send = openStream(res);
+      try {
+        const { message: text, engine } = body;
+        const emit = (event: { type: string }) => send(event.type, event);
+        send('done', await genie.turn({ userId: me.id, token, text, engine, emit }));
+      } catch (error) {
+        const known = error instanceof AppError;
+        if (!known) console.error('chat:', error);
+        const vague = 'Something went wrong on my side. Your cart is safe. Try again.';
+        send('error', { message: known ? error.message : vague });
+      }
+      res.end();
+    },
+  }),
+  endpoint({
+    method: 'post',
+    path: '/api/chat/reset',
+    tag: 'Genie',
+    summary: 'Start a new conversation',
+    access: 'user',
+    async run({ me }) {
+      await genie.conversation(me.id, true);
+    },
+  }),
+  endpoint({
+    method: 'get',
+    path: '/api/events',
+    tag: 'Genie',
+    summary: 'Live changes to the cart, orders and approvals, as an event stream',
+    access: 'user',
+    stream: true,
+    async run({ me, req, res }) {
+      req.on(
+        'close',
+        watchUser(s, me.id, openStream(res), () => res.end()),
+      );
+    },
+  }),
+];

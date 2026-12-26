@@ -17,6 +17,13 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     app = undefined;
     console.error('start failed:', (error as Error).message);
     if (config.databaseUrl) console.error('database:', await diagnose(config.databaseUrl).catch((e) => String(e)));
-    res.writeHead(503, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: { code: 'UNAVAILABLE', message: 'Twiggy is starting or its database is unreachable. Try again in a moment.' } }));
+    res.writeHead(503, { 'Content-Type': 'application/json' }).end(
+      JSON.stringify({
+        error: {
+          code: 'UNAVAILABLE',
+          message: 'Twiggy is starting or its database is unreachable. Try again in a moment.',
+        },
+      }),
+    );
   }
 }
