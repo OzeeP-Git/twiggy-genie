@@ -109,6 +109,8 @@ The median turn is fast because a plain yes and an obvious clarifying question a
 
 **First runs, before any tuning, are the fairer number.** The table above is the latest run, after fixing what earlier runs exposed. The model's first run on these 40 passed **35**, and results move by a task or two between runs because a model does not answer the same way every time. The rules engine was written with these intents in view, so its score says little about new phrasing.
 
+**On the deployed app** (Vercel and Supabase, 2026-12-26): all 15 guardrail tasks, all 40 intents with the rules engine, and the first 10 intents with GPT-6 Luna passed, with no constraint violations.
+
 ### Conversations written to break it
 
 | Set | | GPT-6 Luna | Rules engine (no LLM) |
@@ -132,7 +134,7 @@ No run of either engine, first or latest, broke a constraint: no allergen, diet,
 
 ## Tests
 
-`npm test` runs 58 tests: filters checked against the raw data, the order lifecycle, simultaneous orders, account isolation, both MCP protocol versions, the 15 guardrail tasks, and Genie driven by a scripted model that tries to order without asking, ignores allergies and claims orders it never placed.
+`npm test` runs 59 tests: filters checked against the raw data, the order lifecycle, simultaneous orders, account isolation, both MCP protocol versions, the 15 guardrail tasks, and Genie driven by a scripted model that tries to order without asking, ignores allergies and claims orders it never placed.
 
 ## Bonus features
 

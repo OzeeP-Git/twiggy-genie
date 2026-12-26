@@ -58,7 +58,8 @@ const filler = new Set(tokens(`i im am want need would like get got give send br
 
 export type Intent = 'greet' | 'thanks' | 'help' | 'yes' | 'no' | 'cancel_order' | 'track' | 'show_cart' | 'clear' | 'usual' | 'swap' | 'remove' | 'quantity' | 'more' | 'refine' | 'choose' | 'order';
 export interface Understanding {
-  text: string; hindi: boolean; intent: Intent;
+  /** What the user typed. text is the same with Hinglish turned into English, for the parser only. */
+  raw: string; text: string; hindi: boolean; intent: Intent;
   /** Every word is an agreement. Only this can place an order without a model in the loop. */
   plainYes: boolean;
   /** Agreement in looser words, with no edits, doubts or questions. Needed before a model may place an order. */
@@ -184,7 +185,7 @@ export function understand(raw: string): Understanding {
   if (intent === 'order' && quantity != null && !known.length && !leftover.length && !generic && !from && !cuisine && limit == null && max_eta == null && !/\b(spicy|light|jain|vegan|cheap)\b/.test(text)) intent = 'quantity';
 
   return {
-    text, hindi, intent, plainYes, looksAffirmative, quantity,
+    raw, text, hindi, intent, plainYes, looksAffirmative, quantity,
     food: known, dishes, unknown: known.length ? [] : leftover, cuisine, restaurant: from?.[1]?.trim() ?? null,
     max_total: perDish ? null : limit, max_price: perDish ? limit : null, max_eta,
     min_spice: !compare && /\b(spicy|fiery|hot and spicy)\b/.test(text) && !/\b(not|non|no) spicy\b/.test(text) ? 3 : null,

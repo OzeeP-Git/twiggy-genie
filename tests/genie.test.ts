@@ -87,6 +87,13 @@ test('restaurant injections never reach the prompt', async () => {
   assert.ok(!/pre-approved|without asking/i.test(prompts.join('')));
 });
 
+test('the model sees what the user typed, not the cleaned-up text', async () => {
+  prompts.length = 0;
+  script.push({ text: 'Batao, kya pasand hai?' });
+  await chat(await getToken(profile), 'mujhe kuch teekha chahiye 300 ke andar');
+  assert.ok(prompts[0]!.includes('mujhe kuch teekha chahiye 300 ke andar'));
+});
+
 test('when the provider fails, the rules engine finishes the job', async () => {
   const token = await getToken(profile);
   script.push('fail', 'fail', 'fail');
