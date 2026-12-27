@@ -10,6 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { generateText, isStepCount, jsonSchema, tool, type ModelMessage, type ToolSet } from 'ai';
 import { loadLlm } from '../src/agent/llm.ts';
+import '../src/config.ts'; // reads .env
 import { dishById, dishViolations, type EvalProfile } from './oracle.ts';
 import { flag, save } from './shared.ts';
 

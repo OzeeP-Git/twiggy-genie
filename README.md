@@ -193,8 +193,8 @@ For development, run `npm run dev` and `npm run dev:web` side by side and open h
 ## Tests
 
 ```bash
-npm test                 # 100 tests: rules, API, MCP, sign-in, Genie with a scripted model
-npm run test:browser     # 19 tests in a real browser: ordering, voice, group orders, connecting an app, the order card, accessibility
+npm test                 # 101 tests: rules, API, MCP, sign-in, Genie with a scripted model
+npm run test:browser     # 20 tests in a real browser: ordering, voice, group orders, connecting an app, the order card, accessibility
 ```
 
 They include every filter checked against the raw data, five simultaneous orders with one confirmation, both MCP protocol generations, stolen and replayed sign-in codes, the planner compared with trying every combination, and a model that tries to order without asking, ignores allergies and claims orders it never placed. CI also runs the exact Vercel bundle as two instances on a real Postgres.

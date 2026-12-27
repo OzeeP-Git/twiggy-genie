@@ -5,7 +5,7 @@ import { Food } from '../parts/food.tsx';
 import { Cautions, Slip } from '../parts/Slip.tsx';
 import { Trace } from '../parts/Trace.tsx';
 import { Tracker } from '../parts/Tracker.tsx';
-import { Icon, Notice } from '../parts/ui.tsx';
+import { Boundary, Icon, Notice } from '../parts/ui.tsx';
 import { canListen, canSpeak, LANGUAGES, Speaker, useMicrophone } from '../voice.ts';
 
 interface Message {
@@ -170,7 +170,9 @@ export function Chat(props: {
               {m.text}
             </p>
           ) : (
-            <Reply key={m.id} message={m} active={m === last && !busy} {...props} onPick={send} />
+            <Boundary key={m.id} instead={<p className="say">{m.text}</p>}>
+              <Reply message={m} active={m === last && !busy} {...props} onPick={send} />
+            </Boundary>
           ),
         )}
       </div>

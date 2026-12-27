@@ -1,5 +1,5 @@
 /** Raise this when the schema changes. Servers skip the setup when the database already has this version. */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /**
  * One idempotent schema for hosted Postgres (15+) and the embedded PGlite used locally and in tests.
@@ -241,6 +241,11 @@ create table if not exists assistant_activity (
   at timestamptz not null default now()
 );
 create index if not exists assistant_activity_user on assistant_activity(user_id, id desc);
+
+-- Bills and orders shown in chats before version 3 lack fields that the app draws now. Their messages keep the text.
+update messages set parts = '[]'
+ where (parts @> '[{"type": "preview"}]' and not parts @? '$[*].preview.checks')
+    or (parts @> '[{"type": "order"}]' and not parts @? '$[*].order.placed_via');
 
 -- Counted here and not in memory, so limits hold across server instances.
 create table if not exists rate_limits (

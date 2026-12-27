@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { Component, useState, type ReactNode } from 'react';
 import type { VegType } from '../api.ts';
 
 const foodLabel: Record<VegType, string> = { veg: 'Vegetarian', egg: 'Contains egg', nonveg: 'Non-vegetarian' };
@@ -45,6 +45,16 @@ export const Notice = ({ children }: { children: ReactNode }) => (
     {children}
   </p>
 );
+/** Keeps one part that cannot be drawn from taking the whole page with it. */
+export class Boundary extends Component<{ children: ReactNode; instead: ReactNode }, { broken: boolean }> {
+  override state = { broken: false };
+  static getDerivedStateFromError() {
+    return { broken: true };
+  }
+  override render() {
+    return this.state.broken ? this.props.instead : this.props.children;
+  }
+}
 export const Total = ({ amount, children = 'Total' }: { amount: string; children?: ReactNode }) => (
   <div className="total">
     <span>{children}</span>

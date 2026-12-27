@@ -14,7 +14,7 @@ import { GroupPage } from './pages/Group.tsx';
 import { Orders } from './pages/Orders.tsx';
 import { ProfilePage } from './pages/Profile.tsx';
 import { CartPanel } from './parts/CartPanel.tsx';
-import { Brand, Icon } from './parts/ui.tsx';
+import { Boundary, Brand, Icon } from './parts/ui.tsx';
 import { go, Link, usePath } from './router.tsx';
 import { startTheme } from './theme.ts';
 
@@ -138,9 +138,21 @@ function Shell(props: {
   );
 }
 
+const Broken = () => (
+  <main className="sheet">
+    <h1>Something went wrong on this page</h1>
+    <p>Your cart and orders are safe.</p>
+    <button className="primary" onClick={() => location.assign('/')}>
+      Open Twiggy again
+    </button>
+  </main>
+);
+
 startTheme();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <Boundary instead={<Broken />}>
+      <App />
+    </Boundary>
   </StrictMode>,
 );

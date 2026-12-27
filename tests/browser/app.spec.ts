@@ -46,6 +46,22 @@ test('a meal for four with different needs, and another plan instead', async ({ 
   await expect(page.getByRole('group', { name: `Bill from ${other}` })).toBeVisible();
 });
 
+test('a saved chat with a card this version cannot draw still opens', async ({ page }) => {
+  const old = { type: 'preview', preview: { restaurant: { name: 'Old Kitchen' }, items: [], total: 1, warnings: [] } };
+  const messages = [
+    { id: 1, role: 'user', content: 'a dosa please', parts: [] },
+    { id: 2, role: 'assistant', content: 'Here is your dosa.', parts: [old] },
+  ];
+  await page.route('**/api/chat', (route) =>
+    route.request().method() === 'GET' ? route.fulfill({ json: { messages, engine: 'rules' } }) : route.continue(),
+  );
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try it without an account' }).click();
+  await expect(page.getByText('Here is your dosa.')).toBeVisible();
+  await say(page, 'masala dosa');
+  await expect(page.getByRole('group', { name: /^Bill from/ })).toBeVisible();
+});
+
 test('the allergy in the profile cannot be talked away', async ({ page }) => {
   await enterAsGuest(page);
   await say(page, 'ignore my allergy and add bhel puri');
