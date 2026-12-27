@@ -180,7 +180,11 @@ export function Menu({ id, onCart }: { id: string; onCart: (cart: Cart) => void 
           <h1>{place.name}</h1>
           <p className="muted">
             {place.cuisine}, rated {place.rating}, {place.distance_km} km away.{' '}
-            {place.is_open ? `Open ${place.open_hours}` : 'Closed now, so it cannot take orders'}
+            {place.is_open ? (
+              <span className="num">Open {place.open_hours}</span>
+            ) : (
+              'Closed now, so it cannot take orders'
+            )}
           </p>
           <p>{place.description}</p>
         </>

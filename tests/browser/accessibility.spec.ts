@@ -1,8 +1,8 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { call, enterAsGuest, say } from './helpers.ts';
+import { call, enterAsGuest, fitsPhones, say } from './helpers.ts';
 
-/** Checks what a page shows right now against the WCAG 2.2 AA rules that can be tested by a program. */
+/** Checks what a page shows right now against the WCAG 2.2 AA rules that can be tested by a program, and on phones. */
 async function check(page: Page, what: string) {
   await page.evaluate(() => document.fonts.ready);
   const { violations } = await new AxeBuilder({ page })
@@ -10,6 +10,7 @@ async function check(page: Page, what: string) {
     .analyze();
   const found = violations.map((v) => `${what}: ${v.id} (${v.nodes[0]!.target.join(' ')}) ${v.help}`);
   expect.soft(found).toEqual([]);
+  await fitsPhones(page, what);
 }
 
 for (const theme of ['light', 'dark'] as const) {

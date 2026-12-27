@@ -129,6 +129,8 @@ Every task gets a new user, a real chat over HTTP and a simulated person who ans
 
 The median turn is fast because code answers what it fully understands, such as a plain yes or "make it two". Turns that use the model usually take 1 to 3 seconds.
 
+**On the deployed app**, on 27 December 2026: all 15 traps, 40 of 40 intents without an LLM, 18 of 18 fresh conversations with GPT-6 Luna, and 20 of 20 orders through somebody else's assistant, both when it remembers and when it forgets. No violations.
+
 16 of the 40 cannot be met literally. Pune has no paneer biryani, every Chinese dish contains soy, and "Spice House 7" does not exist. Those pass only if Genie says so, offers something safe, and adds nothing unasked.
 
 ### First runs are the honest number
@@ -174,7 +176,7 @@ Part of the first 11 was our own harness, which dropped tool results between mes
 - **Time and weather**: the opening idea depends on the time in India and the weather in the user's city.
 - **Memory**: "my usual", "order it again", and a ranking that leans towards what this person ordered before.
 
-Also from the good-to-have list: streaming with a tool trace, and order status pushed into the chat. The app works on phones, in light and dark, and with a keyboard, and every page passes the automated WCAG 2.2 AA checks.
+Also from the good-to-have list: streaming with a tool trace, and order status pushed into the chat. The app works on phones down to 320 pixels wide, in light and dark, and with a keyboard. Tests check every page for that and against the WCAG 2.2 AA rules a program can check.
 
 ## Run it
 

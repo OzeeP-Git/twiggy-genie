@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createHash, randomBytes } from 'node:crypto';
-import { call, enterAsGuest, shot } from './helpers.ts';
+import { call, enterAsGuest, fitsPhones, shot } from './helpers.ts';
 
 const verifier = randomBytes(32).toString('base64url');
 /** What Claude or ChatGPT does before it opens the browser: register, then send the person to the sign-in page. */
@@ -36,6 +36,7 @@ test('connect an app, let it order with a tap here, then disconnect it', async (
   await expect(page.getByText(/This app chose its own name/)).toBeVisible();
   await page.getByText('Always my tap here').click();
   await shot(page, 'consent');
+  await fitsPhones(page, 'consent');
   await page.getByRole('button', { name: 'Allow' }).click();
   await page.waitForURL(/localhost:9999/);
   const code = new URL(page.url()).searchParams.get('code')!;
@@ -59,7 +60,9 @@ test('connect an app, let it order with a tap here, then disconnect it', async (
   await expect(cart.getByRole('heading', { name: 'Claude wants to order this for you' })).toBeVisible();
   await shot(page, 'approval-in-cart');
   await page.goto(new URL(error.approve_url).pathname);
+  await expect(page.getByRole('button', { name: 'Order for ₹343' })).toBeVisible();
   await shot(page, 'approval-page');
+  await fitsPhones(page, 'approval');
   await page.getByRole('button', { name: 'Order for ₹343' }).click();
   await expect(page.getByRole('heading', { name: 'Ordered' })).toBeVisible();
   expect((await tool(page, access_token, 'track_order', {})).order.placed_via).toBe('Claude');
@@ -77,6 +80,7 @@ test('connect an app, let it order with a tap here, then disconnect it', async (
 test('someone who is not signed in logs in first and then decides', async ({ page }) => {
   await openConsent(page, 'ChatGPT');
   await expect(page.getByRole('heading', { name: 'ChatGPT would like to order for you' })).toBeVisible();
+  await fitsPhones(page, 'consent before signing in');
   await page.getByRole('button', { name: 'Continue as a guest' }).click();
   await page.getByLabel('Change your cart and place or cancel orders').uncheck();
   await page.getByRole('button', { name: 'Cancel' }).click();

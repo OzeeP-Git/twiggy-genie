@@ -376,6 +376,7 @@ legend {
 }
 .spice {
   color: var(--chilli);
+  white-space: nowrap;
 }
 
 /* The square-and-dot marks of Indian food labels */
@@ -1376,6 +1377,9 @@ tbody th {
   font-weight: 550;
   width: 34%;
 }
+td {
+  white-space: nowrap;
+}
 td .meter {
   margin-top: 0.25rem;
   height: 5px;
@@ -1470,9 +1474,14 @@ td .meter {
     font-size: 0;
     gap: 0;
   }
+  /* With very large letters the tabs scroll. They never slide under the cart. */
   .top nav {
     gap: 0;
     min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 5px;
+    margin: -5px;
   }
   .top nav a {
     padding: 0.45rem 0.55rem;
@@ -1484,6 +1493,24 @@ td .meter {
   }
   .cartbutton .sum {
     display: none;
+  }
+  .idea {
+    flex-direction: column;
+    align-items: start;
+    gap: 0.6rem;
+  }
+  table {
+    min-width: 35rem;
+  }
+  th,
+  td {
+    padding-inline: 0.5rem;
+  }
+  th[scope='row'] {
+    width: 7.5rem;
+  }
+  td .meter {
+    width: 100%;
   }
   .segments span {
     font-size: 0.875rem;
@@ -1517,6 +1544,31 @@ td .meter {
   .rows li {
     flex-wrap: wrap;
     gap: 0.2rem 1rem;
+  }
+}
+@media (max-width: 400px) {
+  .top nav a {
+    padding-inline: 0.36rem;
+    font-size: 0.875rem;
+  }
+  .composer {
+    padding-inline: 0.75rem;
+  }
+  .composer textarea {
+    padding-inline: 0.8rem 0.2rem;
+  }
+  .under {
+    padding: 0 0.4rem;
+    column-gap: 0.85rem;
+  }
+}
+@media (max-width: 345px) {
+  /* The first tab leads to the same place. */
+  .top .brand {
+    display: none;
+  }
+  select {
+    padding-inline: 0.5rem 0.1rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

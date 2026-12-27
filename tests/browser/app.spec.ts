@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { call, enterAsGuest, say, shot } from './helpers.ts';
+import { call, enterAsGuest, fitsPhones, say, shot } from './helpers.ts';
 
 test('sign up, order by chat, watch it arrive and order again', async ({ page }) => {
   await page.goto('/');
@@ -82,6 +82,7 @@ test('friends join from the link, on their own device, with their own allergies'
   const phone = await browser.newPage({ viewport: { width: 390, height: 800 } });
   await phone.goto(link);
   await phone.getByLabel('Your name').fill('Ravi');
+  await fitsPhones(phone, 'joining friends');
   await phone.getByText('Gluten', { exact: true }).click();
   await phone.getByRole('button', { name: 'Join the order' }).click();
   await phone.getByRole('button', { name: 'Add Rava Upma' }).first().click();
@@ -89,6 +90,7 @@ test('friends join from the link, on their own device, with their own allergies'
   await phone.getByRole('button', { name: 'Add Idli Sambar' }).first().click();
   await expect(phone.getByRole('heading', { name: 'So far' })).toBeVisible();
   await shot(phone, 'friend');
+  await fitsPhones(phone, 'dishes of a friend');
   // It shows up at the host's by itself, with everyone's share.
   await expect(cart.getByText(/from Ravi/)).toBeVisible();
   await expect(cart.getByRole('list', { name: "Each person's share" })).toContainText('Ravi');
@@ -107,10 +109,11 @@ test('a phone: the cart opens as a sheet and closes with Escape', async ({ page 
   const sheet = page.getByRole('dialog', { name: 'Your cart' });
   await expect(sheet.getByText('Total')).toBeVisible();
   await shot(page, 'phone-cart');
+  await sheet.getByRole('button', { name: 'Order with friends' }).click();
+  await expect(sheet.getByRole('img', { name: 'QR code of the link' })).toBeVisible();
+  await fitsPhones(page, 'cart with friends');
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
-  const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  expect(wide).toBeLessThanOrEqual(0);
 });
 
 test('a guest can keep the account, and dark colours are remembered', async ({ page }) => {
