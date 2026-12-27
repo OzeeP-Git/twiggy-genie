@@ -88,6 +88,14 @@ test('camelCase and short argument names are understood', async () => {
   assert.ok((await call('get_menu', { restaurantId: 'r001' })).ok);
 });
 
+test('a restaurant can be named instead of looked up, and no hint shows an id that could be mistaken for the answer', async () => {
+  const { call, client } = await connectAs({ diet: 'veg', city: 'Pune' });
+  assert.equal((await call('get_menu', { restaurant_id: 'Dosa House 41' })).data.restaurant.restaurant_id, 'R041');
+  const plan = await call('plan_group_meal', { guests: [{ count: 3 }], restaurant_id: 'dosa house 41' });
+  assert.equal(plan.data.plans[0].restaurant_id, 'R041');
+  assert.ok(!/\b[RD]\d{3,4}\b/.test(JSON.stringify((await client.listTools()).tools)));
+});
+
 test('searches phrased the way models phrase them still work', async () => {
   const { call } = await connectAs({ diet: 'veg', city: 'Chennai' });
   const nulls = await call('search_restaurants', { query: 'masala dosa', max_price: null, cuisine: null });

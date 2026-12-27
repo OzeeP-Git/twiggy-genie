@@ -62,9 +62,10 @@ const SELECTS: [
     'Sort by',
     [
       ['', 'Best match'],
-      ['rating', 'Rating'],
+      ['restaurant_rating', 'Rating'],
       ['eta', 'Fastest'],
       ['price', 'Cheapest'],
+      ['price_desc', 'Most expensive'],
     ],
   ],
 ];

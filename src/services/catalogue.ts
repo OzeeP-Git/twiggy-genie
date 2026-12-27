@@ -20,22 +20,19 @@ export class CatalogueService {
     this.db = db;
   }
 
+  /** By id, or by its full name: models send either, and no two kitchens share a name. */
   async restaurant(id: string, q: Queryable = this.db): Promise<Restaurant> {
-    const [row] = await q.query<Restaurant>('select * from restaurants where id = $1', [id.trim().toUpperCase()]);
+    const [row] = await q.query<Restaurant>('select * from restaurants where id = $1 or upper(name) = $1', [
+      id.trim().toUpperCase(),
+    ]);
     if (row) return row;
-    throw new AppError(
-      'NOT_FOUND',
-      `No restaurant with id ${id}. Ids look like R001; use search_restaurants to find one.`,
-    );
+    throw new AppError('NOT_FOUND', `No restaurant "${id}". Take the restaurant_id from search_restaurants.`);
   }
 
   async dish(id: string, q: Queryable = this.db): Promise<Dish> {
     const [row] = await q.query<Dish>('select * from dishes where id = $1', [id.trim().toUpperCase()]);
     if (row) return row;
-    throw new AppError(
-      'NOT_FOUND',
-      `No dish with id ${id}. Ids look like D0001; use get_menu or search_restaurants to find one.`,
-    );
+    throw new AppError('NOT_FOUND', `No dish "${id}". Take the dish_id from search_restaurants or get_menu.`);
   }
 
   /** Every dish in the user's city with its delivery time to them. About 500 rows. */

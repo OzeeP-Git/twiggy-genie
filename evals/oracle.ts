@@ -14,6 +14,7 @@ export interface RawDish {
   allergens: string[];
   price: number;
   prep_minutes: number;
+  rating: number;
 }
 export interface RawRestaurant {
   id: string;
@@ -21,6 +22,7 @@ export interface RawRestaurant {
   city: string;
   cuisine: string;
   is_open: boolean;
+  rating: number;
   description: string;
 }
 export interface EvalProfile {

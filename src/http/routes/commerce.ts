@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import type { Services } from '../../services/index.ts';
+import { SORT_BY } from '../../services/search.ts';
 import { suggest } from '../../services/suggestions.ts';
 import { endpoint } from '../endpoint.ts';
 import { allergenList, quantity } from '../fields.ts';
@@ -27,7 +28,7 @@ const search = z.object({
     .optional()
     .describe('Comma-separated, on top of the saved ones'),
   include_closed: flag,
-  sort_by: z.enum(['relevance', 'rating', 'eta', 'price', 'spice']).optional(),
+  sort_by: z.enum(SORT_BY).optional(),
   limit: number.int().min(1).max(20).optional(),
   dishes_per_restaurant: number.int().min(1).max(25).optional(),
 });

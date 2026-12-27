@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import { rules } from '../config.ts';
+import { SORT_BY } from '../services/search.ts';
 
 /**
  * Inputs use only the plainest JSON Schema (types, enums, minimum, maximum), because some model APIs reject
@@ -138,7 +139,12 @@ export const toolSchemas = {
       min_rating: z.number().min(0).max(5).optional().describe('Lowest restaurant rating to include'),
       exclude_allergens: excludeAllergens,
       include_closed: z.boolean().optional().describe('Also list closed restaurants. They cannot take orders.'),
-      sort_by: z.enum(['relevance', 'rating', 'eta', 'price', 'spice']).optional(),
+      sort_by: z
+        .enum(SORT_BY)
+        .optional()
+        .describe(
+          'rating: best rated dish first. restaurant_rating: best rated place first. eta: fastest first. price: cheapest first. price_desc: most expensive first. spice: hottest first.',
+        ),
       limit: whole(1, 20).optional().describe('Restaurants to return, default 8'),
       dishes_per_restaurant: whole(1, 25).optional().describe('Default 4'),
     }),
@@ -177,7 +183,7 @@ export const toolSchemas = {
   },
   get_menu: {
     input: z.object({
-      restaurant_id: z.string().max(20).describe('For example R001'),
+      restaurant_id: z.string().max(60).describe('The restaurant_id from search_restaurants, or the full name'),
       veg_only: vegOnly,
       exclude_allergens: excludeAllergens,
     }),
@@ -217,7 +223,7 @@ export const toolSchemas = {
       exclude_allergens: excludeAllergens,
       restaurant_id: z
         .string()
-        .max(20)
+        .max(60)
         .optional()
         .describe('Plan at this restaurant only, for example when the user prefers the second plan'),
       add_best_to_cart: z
@@ -259,7 +265,7 @@ export const toolSchemas = {
   },
   add_to_cart: {
     input: z.object({
-      dish_id: z.string().max(20).describe('For example D0001'),
+      dish_id: z.string().max(60).describe('The dish_id from search_restaurants or get_menu'),
       quantity: whole(1, rules.maxQuantityPerDish)
         .optional()
         .describe('Portions to add, default 1. They are added to any already in the cart.'),

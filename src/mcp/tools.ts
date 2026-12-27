@@ -66,6 +66,7 @@ export const tools: Record<ToolName, ToolSpec> = {
     hints: change,
     async run({ add_best_to_cart, replace_cart, ...input }, { services: s, userId, canOrder }) {
       const profile = await s.auth.profile(userId);
+      if (input.restaurant_id) input.restaurant_id = (await s.catalogue.restaurant(input.restaurant_id)).id;
       const plan = s.planner(await s.catalogue.entries(profile), profile, input);
       const [best] = plan.plans;
       if (!add_best_to_cart || !best) return { ...plan, cart: null };
@@ -143,7 +144,8 @@ export const tools: Record<ToolName, ToolSpec> = {
   },
   cancel_order: {
     title: 'Cancel an order',
-    description: 'Cancel an order that has not left the restaurant yet. Only when the user asks for it.',
+    description:
+      'Cancel an order that has not left the restaurant yet. It cannot be undone, so only when the user tells you to. If they ask whether they still can, look at cancellable in track_order, answer, and ask them.',
     scope: 'order',
     hints: { readOnlyHint: false, destructiveHint: true },
     run: async (args, { services: s, userId }) => ({ order: await s.orders.cancel(userId, args.order_id) }),

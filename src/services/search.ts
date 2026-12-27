@@ -8,6 +8,8 @@ import { sanitizeUntrusted } from '../domain/sanitize.ts';
 import { matchesAll, overlap, tokens } from '../domain/text.ts';
 import type { Profile } from './auth.ts';
 
+export const SORT_BY = ['relevance', 'rating', 'restaurant_rating', 'eta', 'price', 'price_desc', 'spice'] as const;
+export type SortBy = (typeof SORT_BY)[number];
 export interface SearchInput {
   query?: string;
   cuisine?: string;
@@ -23,7 +25,7 @@ export interface SearchInput {
   max_spice?: number;
   exclude_allergens?: string[];
   include_closed?: boolean;
-  sort_by?: 'relevance' | 'rating' | 'eta' | 'price' | 'spice';
+  sort_by?: SortBy;
   limit?: number;
   dishes_per_restaurant?: number;
 }
@@ -107,14 +109,16 @@ function familiarity(e: Entry, taste?: Taste | null) {
 }
 
 type Order = (a: Entry, b: Entry) => number;
-function orderings(taste?: Taste | null): Record<NonNullable<SearchInput['sort_by']>, Order> {
+function orderings(taste?: Taste | null): Record<SortBy, Order> {
   const score = (e: Entry) => quality(e) + familiarity(e, taste);
   const relevance: Order = (a, b) => score(b) - score(a);
   return {
     relevance,
     rating: (a, b) => b.dish.rating - a.dish.rating || relevance(a, b),
+    restaurant_rating: (a, b) => b.restaurant.rating - a.restaurant.rating || relevance(a, b),
     eta: (a, b) => a.eta - b.eta || relevance(a, b),
     price: (a, b) => a.dish.price - b.dish.price || relevance(a, b),
+    price_desc: (a, b) => b.dish.price - a.dish.price || relevance(a, b),
     spice: (a, b) => b.dish.spice_level - a.dish.spice_level || relevance(a, b),
   };
 }
@@ -160,7 +164,9 @@ export function searchDishes(all: Entry[], profile: Profile, input: SearchInput,
     return !reason;
   });
 
-  const savedBudget = options.useSavedBudget && max_price == null ? profile.budget : null;
+  // Whoever asks for the most expensive dish has left the usual budget behind.
+  const savedBudget =
+    options.useSavedBudget && max_price == null && input.sort_by !== 'price_desc' ? profile.budget : null;
   const { hits, note } = preferSavedBudget(fitting, savedBudget, portions);
   const order = orderings(options.taste);
   hits.sort(order[input.sort_by ?? 'relevance']);
@@ -190,7 +196,8 @@ export function searchDishes(all: Entry[], profile: Profile, input: SearchInput,
       min_rating: input.min_rating ?? null,
     },
     excluded,
-    did_you_mean: matchedBy === 'none' ? closestNames(all, tokens(input.query ?? '')) : [],
+    did_you_mean:
+      matchedBy === 'none' && !namesFoodOnly(meaning.words) ? closestNames(all, tokens(input.query ?? '')) : [],
     alternatives: instead?.entries.map((e) => located(e, options.taste)) ?? [],
     alternatives_ignore: instead?.ignored ?? [],
     message: hits.length
@@ -211,9 +218,12 @@ function match(all: Entry[], cuisine: string[], words: string[], name: string[])
   if (dishes.length) return found(dishes, 'dish_or_cuisine');
   const several = words.length > 2 ? severalDishes(pool, words) : [];
   if (several.length) return found(several, 'dish_or_cuisine');
+  if (namesFoodOnly(name)) return found([], 'none');
   const restaurants = pool.filter((e) => matchesAll(name, tokens(e.restaurant.name)));
   return restaurants.length ? found(restaurants, 'restaurant_name') : found([], 'none');
 }
+/** Kitchens are called Biryani Express or Dosa Point whatever they cook. Asking for biryani is not asking for them. */
+const namesFoodOnly = (name: string[]) => name.every((w) => ['biryani', 'dosa', 'chaat', 'masala'].includes(w));
 
 /** "masala dosa medu vada": restaurants that have every dish named, and only those dishes. */
 function severalDishes(entries: Entry[], words: string[]): Entry[] {

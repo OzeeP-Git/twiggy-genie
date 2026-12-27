@@ -61,6 +61,41 @@ test('each search filter agrees with the raw data', async () => {
   );
 });
 
+test('best place, best dish, cheapest and most expensive come first when asked for', async () => {
+  const token = await getToken({ ...profile, budget: 200 });
+  const open = dishes.filter((d) => {
+    const r = restaurantById.get(d.restaurant_id)!;
+    return r.city === 'Bengaluru' && r.is_open;
+  });
+  const first = async (sort_by: string) => {
+    const { restaurants } = (await api(token, 'GET', `/api/restaurants?sort_by=${sort_by}`)).body;
+    return { place: restaurants[0], dish: restaurants[0].matching_dishes[0] };
+  };
+  const highest = (of: (d: (typeof open)[number]) => number) => Math.max(...open.map(of));
+  assert.equal(
+    (await first('restaurant_rating')).place.rating,
+    highest((d) => restaurantById.get(d.restaurant_id)!.rating),
+  );
+  assert.equal(
+    (await first('rating')).dish.rating,
+    highest((d) => d.rating),
+  );
+  assert.equal(
+    (await first('price_desc')).dish.price,
+    highest((d) => d.price),
+  ); // whatever they usually spend
+  assert.equal((await first('price')).dish.price, -highest((d) => -d.price));
+});
+
+test('a kitchen named after a dish it does not sell is no answer to that dish', async () => {
+  const token = await getToken(profile);
+  const find = async (query: string) => (await api(token, 'GET', `/api/restaurants?query=${query}`)).body;
+  const dish = await find('biryani'); // Bengaluru has Biryani Express 31, which sells desserts
+  assert.deepEqual([dish.matched_by, dish.restaurants.length, dish.did_you_mean.length], ['none', 0, 0]);
+  assert.ok(dish.alternatives.length > 0);
+  assert.equal((await find('biryani express')).matched_by, 'restaurant_name');
+});
+
 test('ETA is preparation plus travel, and the ETA filter uses it', async () => {
   const { body } = await api(
     await getToken(profile),
