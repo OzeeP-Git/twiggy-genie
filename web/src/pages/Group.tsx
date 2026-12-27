@@ -111,7 +111,7 @@ export function GroupPage({ code }: { code: string }) {
                     </span>
                     <span className="muted">{mine ? 'You' : i.added_by}</span>
                   </div>
-                  <span className="num amount">{rupees(i.line_total)}</span>
+                  <span className="num price">{rupees(i.line_total)}</span>
                   {mine && !view.closed && (
                     <button
                       className="round"
@@ -132,6 +132,7 @@ export function GroupPage({ code }: { code: string }) {
       {!view.closed && me && (
         <DishList
           dishes={view.dishes}
+          cuisine={view.restaurant.cuisine}
           canAdd={() => true}
           onAdd={(d) => act(api(`${path}/items`, { body: { dish_id: d.dish_id }, headers }))}
         />

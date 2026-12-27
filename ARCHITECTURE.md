@@ -173,6 +173,10 @@ Vercel may run several instances that share no memory, so nothing important live
 
 CI runs this exact bundle as two instances against one Postgres.
 
+## The web app
+
+React without a component library. All styling is in one file, `web/src/styles.css`, built on a few tokens for colour, type and spacing. The surfaces are plain, and the food brings the colour: each cuisine has its own. There is one navigation and one cart in the markup, and the stylesheet decides whether they are a bottom bar and a sheet, a rail and a drawer, or a sidebar and an open panel. The buttons of a bill stay in view however long it is. Dish pictures are drawn in code (`web/src/parts/food.tsx`), so there is nothing to download and nothing to license.
+
 ## Known limits
 
 - Search loads one city (about 500 dishes) and filters in memory, which keeps the delivery-time formula in one place. A much larger catalogue should push price and diet filters into SQL.

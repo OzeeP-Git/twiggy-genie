@@ -4,7 +4,7 @@ import type { Live } from '../live.ts';
 import { ApprovalCard } from './Approvals.tsx';
 import { Food } from './food.tsx';
 import { Split, Tracker } from './Tracker.tsx';
-import { Copyable, Icon, Notice, Total, useAttempt } from './ui.tsx';
+import { Copyable, Empty, Icon, Notice, Total, useAttempt } from './ui.tsx';
 
 export function CartPanel(props: { live: Live; onReview: () => void; onClose?: () => void }) {
   const { cart, setCart, group, setGroup, orders, approvals, setApprovals } = props.live;
@@ -16,7 +16,8 @@ export function CartPanel(props: { live: Live; onReview: () => void; onClose?: (
     });
   const active = orders.filter((o) => !isOver(o));
   return (
-    <div className="cart">
+    // Beside the page it scrolls by itself, so the keyboard must be able to reach it.
+    <div className="cart" tabIndex={props.onClose ? undefined : 0}>
       <header>
         <h2>Your cart</h2>
         {props.onClose && (
@@ -33,18 +34,20 @@ export function CartPanel(props: { live: Live; onReview: () => void; onClose?: (
         />
       ))}
       {cart?.items.length === 0 && approvals.length === 0 && (
-        <p className="empty">Nothing here yet. Whatever Genie or your friends add shows up straight away.</p>
+        <Empty title="Nothing on the table yet" art={<Food name="empty plate" size={88} />}>
+          Ask Genie or pick a dish. It shows up here straight away.
+        </Empty>
       )}
       {cart && cart.items.length > 0 && approvals.length === 0 && (
         <>
-          <p>
-            From <strong>{cart.restaurant!.name}</strong>
-            {cart.eta_minutes && <>, about {cart.eta_minutes} min</>}
+          <p className="from">
+            <strong>{cart.restaurant!.name}</strong>
+            {cart.eta_minutes && <span className="muted">Arrives in about {cart.eta_minutes} min</span>}
           </p>
           <ul className="lines">
             {cart.items.map((i) => (
               <li key={i.dish_id + (i.guest_id ?? '')}>
-                <Food name={i.name} size={40} />
+                <Food name={i.name} size={46} />
                 <div className="grow">
                   <span>{i.name}</span>
                   <span className="muted num">

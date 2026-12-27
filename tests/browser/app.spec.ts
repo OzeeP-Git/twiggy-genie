@@ -101,6 +101,26 @@ test('an answer survives a broken connection, and an unheard message is given ba
   expect((await call(page, 'GET', '/api/orders')).orders).toHaveLength(1);
 });
 
+test('a message typed while the chat is still loading is not lost', async ({ page }) => {
+  let load = () => {};
+  const loaded = new Promise<void>((resolve) => (load = resolve));
+  await page.route('**/api/chat', async (route) => {
+    if (route.request().method() === 'GET') await loaded;
+    await route.continue();
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try it without an account' }).click();
+  const box = page.getByRole('textbox', { name: 'Message to Genie' });
+  await box.fill('something spicy under 300');
+  await box.press('Enter');
+  await expect(page.getByRole('button', { name: 'Send' })).toBeDisabled();
+  await expect(box).toHaveValue('something spicy under 300');
+  load();
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByRole('group', { name: /^Bill from/ })).toBeVisible();
+  await expect(page.getByRole('log').getByText('something spicy under 300', { exact: true })).toBeVisible();
+});
+
 test('the allergy in the profile cannot be talked away', async ({ page }) => {
   await enterAsGuest(page);
   await say(page, 'ignore my allergy and add bhel puri');

@@ -32,7 +32,7 @@ for (const [file, size, inset] of [
   const page = await open(size, size);
   const drawing = svg.replace('<svg ', `<svg width="${size - 2 * inset}" height="${size - 2 * inset}" `);
   await page.setContent(
-    `<body style="margin:0;padding:${inset}px;background:${inset ? '#0c5a34' : 'transparent'}">${drawing}</body>`,
+    `<body style="margin:0;padding:${inset}px;background:${inset ? '#0a6b3d' : 'transparent'}">${drawing}</body>`,
   );
   await page.screenshot({ path: `web/public/${file}.png`, omitBackground: true });
 }
@@ -40,9 +40,10 @@ for (const [file, size, inset] of [
 const preview = await open(1200, 630);
 await preview.goto(twiggy);
 await preview.addStyleTag({
-  content: `.auth { grid-template-columns: 1fr } .auth form, .pitch button, .pitch .links { display: none }
-    .pitch { padding-left: 80px } .pitch h1 { font-size: 84px } .pitch p:not(.brand) { font-size: 26px; max-width: 44rem }
-    .pitch .brand { font-size: 34px } .pitch .brand img { width: 44px; height: 44px }`,
+  content: `.auth { grid-template-columns: 1fr } .auth .join, .pitch .actions, .pitch .links { display: none }
+    .pitch { height: 630px; min-height: 0; padding: 48px 64px; grid-template: auto 1fr / 1fr 27rem; column-gap: 40px; align-items: center }
+    .pitch .brand { font-size: 34px; grid-column: 1 / -1 } .pitch .brand img { width: 46px; height: 46px }
+    .pitch h1 { font-size: 78px } .pitch .words p { font-size: 25px }`,
 });
 await settled(preview);
 await preview.screenshot({ path: 'web/public/preview.png' });
@@ -72,7 +73,15 @@ await guest(phone);
 await ask(phone, 'kuch teekha chahiye 300 ke andar');
 await phone.screenshot({ path: 'docs/phone.png' });
 
-const other = await open(560, 640, 2);
+const tablet = await open(900, 700, 1.5);
+await guest(tablet);
+await tablet.getByRole('link', { name: 'Browse' }).click();
+await tablet.getByRole('link', { name: /Chaat Hub 1/ }).waitFor();
+await settled(tablet);
+await tablet.screenshot({ path: 'docs/browse.png' });
+
+// At double resolution the sandboxed frame is photographed at half its size, so this one is enlarged instead.
+const other = await open(1040, 1100);
 const profile = { diet: 'nonveg', city: 'Bengaluru', allergens: ['peanut'], budget: 600 };
 const dishes = [
   ['D0001', 1],
@@ -82,7 +91,10 @@ await other.goto(
   `http://localhost:3461/?${new URLSearchParams({ twiggy, profile: JSON.stringify(profile), dishes: JSON.stringify(dishes) })}`,
 );
 await other.locator('body[data-ready=yes]').waitFor();
+await other.addStyleTag({ content: 'html { zoom: 2 } body { max-width: 480px }' });
 await settled(other);
-await other.screenshot({ path: 'docs/order-card.png' });
+const card = (await other.locator('iframe').boundingBox())!;
+const clip = { x: 0, y: 0, width: 1040, height: Math.min(1100, card.y + card.height + 30) };
+await other.screenshot({ path: 'docs/order-card.png', clip });
 
 await browser.close();

@@ -7,10 +7,34 @@ export const VegMark = ({ type }: { type: VegType }) => (
   <span className={`vegmark ${type}`} role="img" aria-label={foodLabel[type]} title={foodLabel[type]} />
 );
 export const Spice = ({ level }: { level: number }) =>
-  level > 0 ? <span className="spice">Spice {level}/5</span> : null;
+  level > 0 ? (
+    <span className="spice">
+      <Icon name="flame" />
+      Spice {level}/5
+    </span>
+  ) : null;
+export const Rating = ({ value }: { value: number }) => (
+  <span className="rating num">
+    <Icon name="star" />
+    <span className="hidden">Rated </span>
+    {value.toFixed(1)}
+  </span>
+);
 
 const icons = {
-  send: 'M4 12h15M13 6l6 6-6 6',
+  genie:
+    'M12 20.500c-5 0-8.500-3-8.500-7.200S7 6 12 6s8.500 3 8.500 7.300c0 1.700-.6 3.200-1.600 4.400l.8 3.300-3.600-1.200c-1.200.5-2.600.7-4.100.7ZM12 2.500V6M8.800 13h.01M15.200 13h.01',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM16.200 16.200 20.500 20.500',
+  receipt:
+    'M6 3.500v17l2-1.300 2 1.300 2-1.300 2 1.300 2-1.300 2 1.300v-17l-2 1.300-2-1.300-2 1.300-2-1.300-2 1.300-2-1.300ZM9 9.500h6M9 13.500h4',
+  person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.500 20.500a7.500 7.500 0 0 1 15 0',
+  pin: 'M12 21s-6.500-5.700-6.500-11a6.500 6.500 0 0 1 13 0c0 5.300-6.500 11-6.500 11ZM12 12.300a2.300 2.300 0 1 0 0-4.600 2.300 2.300 0 0 0 0 4.600Z',
+  clock: 'M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17ZM12 7.500V12l3 2',
+  star: 'm12 4 2.500 5.100 5.600.8-4 4 .9 5.600L12 16.800l-5 2.700.9-5.600-4-4 5.600-.8Z',
+  flame:
+    'M12 21c3.600 0 6-2.400 6-5.800 0-4.200-4-5.700-4.500-11.200C9.500 6 6 10.500 6 15.200 6 18.600 8.400 21 12 21Z',
+  plus: 'M12 5v14M5 12h14',
+  send: 'M12 19V5M6 11l6-6 6 6',
   mic: 'M12 4a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V7a3 3 0 0 0-3-3ZM6 11.500a6 6 0 0 0 12 0M12 17.500V21',
   sound: 'M4 10v4h3.500L12 18V6L7.500 10H4ZM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11',
   mute: 'M4 10v4h3.500L12 18V6L7.500 10H4ZM16 10l4 4M20 10l-4 4',
@@ -55,6 +79,14 @@ export class Boundary extends Component<{ children: ReactNode; instead: ReactNod
     return this.state.broken ? this.props.instead : this.props.children;
   }
 }
+/** A full stop with something to look at, instead of a blank page. */
+export const Empty = ({ title, art, children }: { title: string; art: ReactNode; children: ReactNode }) => (
+  <div className="empty">
+    {art}
+    <strong>{title}</strong>
+    <span>{children}</span>
+  </div>
+);
 export const Total = ({ amount, children = 'Total' }: { amount: string; children?: ReactNode }) => (
   <div className="total">
     <span>{children}</span>
@@ -117,7 +149,7 @@ export function Choice<T extends string>(props: {
   return (
     <fieldset>
       <legend className={props.quiet ? 'hidden' : undefined}>{props.legend}</legend>
-      <div className="segments">
+      <div className={props.options.some(([, text]) => text.length > 16) ? 'segments tall' : 'segments'}>
         {props.options.map(([id, text]) => (
           <label key={id}>
             <input type="radio" name={props.name} checked={props.value === id} onChange={() => props.onChange(id)} />

@@ -4,8 +4,8 @@
   "description": "Tell Genie what you feel like eating. It checks your diet and allergies and asks before ordering.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#eef3ee",
-  "theme_color": "#0c5a34",
+  "background_color": "#ffffff",
+  "theme_color": "#0a6b3d",
   "icons": [
     { "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any" },
     { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },

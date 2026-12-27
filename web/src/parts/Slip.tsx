@@ -9,19 +9,18 @@ export function Slip({ bill, children }: { bill: Bill; children?: ReactNode }) {
     <section className="slip" role="group" aria-label={`Bill from ${bill.restaurant.name}`}>
       <header>
         <strong>{bill.restaurant.name}</strong>
-        <span className="num">about {bill.eta_minutes} min</span>
+        <span className="num muted">about {bill.eta_minutes} min</span>
       </header>
       <ul className="bill">
         {bill.items.map((i) => (
           <li key={i.dish_id + (i.guest_id ?? '')}>
-            <Food name={i.name} size={36} />
-            <VegMark type={i.veg_type} />
-            <span className="grow">
-              {i.name}
+            <Food name={i.name} size={42} />
+            <span>
+              <VegMark type={i.veg_type} /> {i.name}
               {i.added_by && <em> for {i.added_by}</em>}
             </span>
             <span className="num times">× {i.quantity}</span>
-            <span className="num amount">{rupees(i.line_total)}</span>
+            <span className="num price">{rupees(i.line_total)}</span>
           </li>
         ))}
       </ul>
@@ -34,7 +33,10 @@ export function Slip({ bill, children }: { bill: Bill; children?: ReactNode }) {
           </li>
         ))}
       </ul>
-      <p className="muted">To {bill.deliver_to}</p>
+      <p className="where">
+        <Icon name="pin" />
+        To {bill.deliver_to}
+      </p>
       {children}
     </section>
   );

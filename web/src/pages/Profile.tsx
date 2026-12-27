@@ -9,12 +9,31 @@ import { savedTheme, setTheme, type Theme } from '../theme.ts';
 export function ProfilePage({ me, onMe, onLeave }: { me: Me; onMe: (me: Me) => void; onLeave: () => void }) {
   const saved = (profile: Profile) => onMe({ ...me, profile });
   return (
-    <main className="page narrow">
-      <h1>{me.user.name}</h1>
-      <FoodForm profile={me.profile} onSaved={saved} />
-      <AssistantsCard profile={me.profile} onSaved={saved} />
-      <AppearanceCard />
-      <AccountCard user={me.user} onKept={(user) => onMe({ ...me, user })} onLeave={onLeave} />
+    <main className="page">
+      <header className="person">
+        <span className="initial" aria-hidden="true">
+          {me.user.name.charAt(0).toUpperCase()}
+        </span>
+        <div>
+          <h1>{me.user.name}</h1>
+          <p className="muted">{me.user.email ?? 'Your cart and orders are kept for two weeks'}</p>
+        </div>
+      </header>
+      <div className="settings">
+        <div>
+          <FoodForm profile={me.profile} onSaved={saved} />
+          <AppearanceCard />
+        </div>
+        <div>
+          <AssistantsCard profile={me.profile} onSaved={saved} />
+          <AccountCard user={me.user} onKept={(user) => onMe({ ...me, user })} onLeave={onLeave} />
+        </div>
+      </div>
+      {/* On a wide screen these are in the sidebar. */}
+      <p className="about-links">
+        <Link to="/developers">Use it in Claude or ChatGPT</Link>
+        <Link to="/results">How well it works</Link>
+      </p>
     </main>
   );
 }

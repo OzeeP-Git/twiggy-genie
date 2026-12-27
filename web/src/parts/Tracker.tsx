@@ -13,7 +13,7 @@ export function Tracker({ order, children }: { order: Order; children?: ReactNod
     <section className="tracker" role="group" aria-label={`Order ${order.order_id}`}>
       <header>
         <strong>{order.restaurant.name}</strong>
-        <span className="num">{rupees(order.total)}</span>
+        <span className="num price">{rupees(order.total)}</span>
       </header>
       <p className="muted">{order.items.map((i) => `${i.quantity} × ${i.name}`).join(', ')}</p>
       {cancelled ? (
@@ -69,7 +69,7 @@ export function Split({ items, host }: { items: Order['items']; host: string }) 
       {[...shares].map(([name, amount]) => (
         <li key={name}>
           <span>{name}</span>
-          <span className="num amount">{rupees(amount)}</span>
+          <span className="num price">{rupees(amount)}</span>
         </li>
       ))}
     </ul>

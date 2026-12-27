@@ -1,6 +1,6 @@
 import { rupees, type MealPlan, type Option } from '../api.ts';
 import { Food } from './food.tsx';
-import { VegMark } from './ui.tsx';
+import { Icon, Rating, VegMark } from './ui.tsx';
 
 type Pick = (text: string) => void;
 
@@ -11,17 +11,20 @@ export function Options(props: { options: Option[]; active: boolean; instead: bo
       {props.instead && <li className="muted">Or have one of these instead</li>}
       {props.options.map((o) => (
         <li key={o.dish_id}>
-          <Food name={o.name} />
+          <Food name={o.name} size={56} />
           <div className="grow">
             <strong>
               <VegMark type={o.veg_type} /> {o.name}
             </strong>
-            <span className="muted">
-              {o.restaurant_name}, {o.eta_minutes} min, rated {o.rating}
-              {o.times_ordered ? `, had ${o.times_ordered === 1 ? 'once' : `${o.times_ordered} times`}` : ''}
+            <span className="facts">
+              <Rating value={o.rating} />
+              <span>
+                {o.restaurant_name}, {o.eta_minutes} min
+                {o.times_ordered ? `, had ${o.times_ordered === 1 ? 'once' : `${o.times_ordered} times`}` : ''}
+              </span>
             </span>
           </div>
-          <span className="num amount">{rupees(o.price)}</span>
+          <span className="num price">{rupees(o.price)}</span>
           {props.active && (
             <button
               onClick={() => props.onPick(`Add ${o.name} from ${o.restaurant_name}`)}
@@ -52,17 +55,20 @@ export function Plans(props: {
           <li key={p.restaurant_id} className={chosen ? 'chosen' : ''}>
             <header>
               <strong>{p.restaurant_name}</strong>
-              <span className="num amount">{rupees(p.total)}</span>
+              <span className="num price">{rupees(p.total)}</span>
             </header>
-            <p className="muted">
-              {rupees(p.per_person)} each, {p.eta_minutes} min, rated {p.rating}
+            <p className="facts">
+              <Rating value={p.rating} />
+              <span>
+                {rupees(p.per_person)} each, {p.eta_minutes} min
+              </span>
             </p>
             <ul>
               {p.items.map((i) => {
                 const needs = i.for.filter((who) => who !== 'anyone');
                 return (
                   <li key={i.dish_id}>
-                    <Food name={i.name} size={30} />
+                    <Food name={i.name} size={34} />
                     <span className="grow">
                       {i.quantity} × {i.name}
                       {needs.length > 0 && <em>{needs.join('; ')}</em>}
@@ -72,7 +78,10 @@ export function Plans(props: {
               })}
             </ul>
             {chosen ? (
-              <p className="ok">In your cart</p>
+              <p className="ok">
+                <Icon name="check" />
+                In your cart
+              </p>
             ) : (
               props.active && (
                 <button onClick={() => props.onPick(`Take the meal from ${p.restaurant_name}`)}>Take this one</button>

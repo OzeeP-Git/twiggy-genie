@@ -8,6 +8,11 @@ Order food by saying what you want: in Twiggy's own chat, or in Claude, ChatGPT 
 
 ![Genie plans a dinner for four, one Jain and one without dairy, under ₹1,200](docs/group-meal.png)
 
+<p>
+  <img src="docs/phone.png" width="230" alt="The same bill on a phone, in dark colours, with the yes button always in reach">
+  <img src="docs/browse.png" width="560" alt="Browsing restaurants on a tablet: cuisines, filters and kitchens">
+</p>
+
 One service holds the three pieces of the brief:
 
 - **Twiggy Commerce API**: 120 restaurants, 3,000 dishes, carts, orders and an order simulator on Postgres.
@@ -179,7 +184,7 @@ Part of the first 11 was our own harness, which dropped tool results between mes
 - **Time and weather**: the opening idea depends on the time in India and the weather in the user's city.
 - **Memory**: "my usual", "order it again", and a ranking that leans towards what this person ordered before.
 
-Also from the good-to-have list: streaming with a tool trace, and order status pushed into the chat. The app works on phones down to 320 pixels wide, in light and dark, and with a keyboard. Tests check every page for that and against the WCAG 2.2 AA rules a program can check.
+Also from the good-to-have list: streaming with a tool trace, and order status pushed into the chat. The app has one navigation that adapts: a bottom bar on phones, a rail of icons on tablets, a sidebar with the cart open beside it on desktops. It works down to 320 pixels wide, in light and dark, and with a keyboard. Tests check every page for that and against the WCAG 2.2 AA rules a program can check.
 
 ## Run it
 
@@ -199,7 +204,7 @@ For development, run `npm run dev` and `npm run dev:web` side by side and open h
 
 ```bash
 npm test                 # 125 tests: rules, API, MCP, sign-in, Genie with a scripted model
-npm run test:browser     # 21 tests in a real browser: ordering, broken connections, voice, group orders, connecting an app, the order card, accessibility
+npm run test:browser     # 22 tests in a real browser: ordering, broken connections, voice, group orders, connecting an app, the order card, accessibility
 ```
 
 They include every filter checked against the raw data, five simultaneous orders with one confirmation, both MCP protocol generations, stolen and replayed sign-in codes, the planner compared with trying every combination, and a model that tries to order without asking, ignores allergies and claims orders it never placed. CI also runs the exact Vercel bundle as two instances on a real Postgres.

@@ -22,12 +22,13 @@ interface Welcome {
 }
 /** The thing to say yes to comes before the things to choose instead. */
 const ORDER = ['order', 'preview', 'plans', 'options', 'chips'];
+/** Things to say, each with a dish to look at. */
 const EXAMPLES = [
-  'Something spicy under ₹300 in 30 minutes',
-  'Dinner for four, one of us is Jain',
-  'Kuch meetha mangwa do',
-  'A light lunch',
-];
+  ['Something spicy under ₹300 in 30 minutes', 'Mysore Masala Dosa'],
+  ['Dinner for four, one of us is Jain', 'Veg Thali'],
+  ['Kuch meetha mangwa do', 'Gulab Jamun'],
+  ['Which place near me is rated best?', 'Paneer Butter Masala'],
+] as const;
 const remembered = (key: string, fallback: string) => localStorage.getItem(`twiggy.${key}`) ?? fallback;
 
 export function Chat(props: {
@@ -52,6 +53,14 @@ export function Chat(props: {
   const newest = useRef(0);
   const thread = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const voice = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const away = (e: Event) => {
+      if (voice.current && !voice.current.contains(e.target as Node)) voice.current.open = false;
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, []);
   const mic = useMicrophone(lang, {
     heard(text) {
       silences.current = 0;
@@ -101,7 +110,8 @@ export function Chat(props: {
 
   async function send(raw: string, spoken = false) {
     const text = raw.trim();
-    if (!text || busy) return;
+    // What is said before the old messages have arrived would be replaced by them.
+    if (!text || busy || !messages) return;
     const id = crypto.randomUUID();
     const update = (change: (m: Message) => Partial<Message>) =>
       setMessages((all) => (all ?? []).map((m) => (m.id === id ? { ...m, ...change(m) } : m)));
@@ -185,7 +195,55 @@ export function Chat(props: {
 
   return (
     <main className="chat">
-      {messages && messages.length > 0 && <h1 className="hidden">Chat with Genie</h1>}
+      <header className="chat-head">
+        <h1 className="brand">Genie</h1>
+        {canListen && canSpeak && (
+          <button className="quiet" onClick={toggleHandsFree} aria-pressed={handsFree} disabled={busy && !handsFree}>
+            <Icon name="mic" />
+            <span className="label">{handsFree ? 'Hands-free is on' : 'Go hands-free'}</span>
+          </button>
+        )}
+        {(canSpeak || canListen) && (
+          <details className="menu" ref={voice}>
+            <summary>
+              <Icon name={aloud ? 'sound' : 'mute'} />
+              <span className="label">Voice</span>
+            </summary>
+            <div>
+              {canSpeak && (
+                <label className="check">
+                  <input type="checkbox" checked={aloud} onChange={toggleAloud} />
+                  Read replies aloud
+                </label>
+              )}
+              {canListen && (
+                <label className="field">
+                  I speak
+                  <select
+                    value={lang}
+                    onChange={(e) => {
+                      localStorage.setItem('twiggy.lang', e.target.value);
+                      setLang(e.target.value);
+                    }}
+                  >
+                    {LANGUAGES.map(([id, text]) => (
+                      <option key={id} value={id}>
+                        {text}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+          </details>
+        )}
+        {messages && messages.length > 0 && (
+          <button className="quiet" onClick={reset} disabled={busy}>
+            <Icon name="plus" />
+            <span className="label">New chat</span>
+          </button>
+        )}
+      </header>
       <div ref={thread} className="thread" role="log" aria-label="Conversation with Genie" aria-busy={busy}>
         {messages?.length === 0 && <Greeting name={props.name} welcome={welcome} onPick={send} />}
         {messages?.map((m) =>
@@ -228,7 +286,7 @@ export function Chat(props: {
           {canListen && (
             <button
               type="button"
-              className={`round ${mic.listening ? 'live' : ''}`}
+              className={`round ${mic.listening ? 'live' : 'quiet'}`}
               onClick={mic.listening ? mic.stop : mic.start}
               disabled={busy}
               aria-label={mic.listening ? 'Stop listening' : 'Talk to Genie'}
@@ -236,47 +294,11 @@ export function Chat(props: {
               <Icon name="mic" />
             </button>
           )}
-          <button className="round primary" disabled={busy || !draft.trim()} aria-label="Send">
+          <button className="round primary" disabled={!ready || !draft.trim()} aria-label="Send">
             <Icon name="send" />
           </button>
         </form>
-        <div className="under">
-          {canListen && canSpeak && (
-            <button className="link" onClick={toggleHandsFree} aria-pressed={handsFree} disabled={busy && !handsFree}>
-              <Icon name="mic" />
-              {handsFree ? 'Hands-free is on' : 'Go hands-free'}
-            </button>
-          )}
-          {canSpeak && (
-            <button className="link" onClick={toggleAloud} aria-pressed={aloud}>
-              <Icon name={aloud ? 'sound' : 'mute'} />
-              {aloud ? 'Reading replies aloud' : 'Replies are silent'}
-            </button>
-          )}
-          {canListen && (
-            <label className="link">
-              Voice
-              <select
-                value={lang}
-                onChange={(e) => {
-                  localStorage.setItem('twiggy.lang', e.target.value);
-                  setLang(e.target.value);
-                }}
-              >
-                {LANGUAGES.map(([id, text]) => (
-                  <option key={id} value={id}>
-                    {text}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {messages && messages.length > 0 && (
-            <button className="link" onClick={reset} disabled={busy}>
-              New chat
-            </button>
-          )}
-        </div>
+        <p className={messages?.length ? 'promise said' : 'promise'}>Nothing is ordered until you say yes.</p>
       </div>
     </main>
   );
@@ -317,27 +339,37 @@ function Greeting(props: { name: string; welcome: Welcome | null; onPick: (text:
   const { suggestion, usual } = props.welcome ?? {};
   return (
     <div className="welcome">
-      <h1>What are you hungry for{props.name === 'Guest' ? '' : `, ${props.name.split(' ')[0]}`}?</h1>
-      <p>
-        Say it any way you like. Genie finds it, checks it against your diet and allergies, and asks before ordering.
-      </p>
+      <div>
+        <h2>What are you hungry for{props.name === 'Guest' ? '' : `, ${props.name.split(' ')[0]}`}?</h2>
+        <p>
+          Say it in your own words. Genie finds it, checks it against your diet and allergies, and shows you the bill
+          first.
+        </p>
+      </div>
       {suggestion && suggestion.dishes.length > 0 && (
         <button className="idea" onClick={() => props.onPick(suggestion.ask)}>
-          <span className="plates">
-            {suggestion.dishes.map((d) => (
-              <Food key={d.dish_id} name={d.name} size={56} />
-            ))}
-          </span>
           <span>
             <strong>{suggestion.reason}</strong>
             {suggestion.dishes.map((d) => d.name).join(', ')}
+            <span className="link">Show me</span>
+          </span>
+          <span className="plates">
+            {suggestion.dishes.slice(0, 3).map((d) => (
+              <Food key={d.dish_id} name={d.name} size={68} />
+            ))}
           </span>
         </button>
       )}
-      <div className="chips">
-        {usual && <button onClick={() => props.onPick('My usual')}>My usual from {usual.restaurant_name}</button>}
-        {EXAMPLES.map((text) => (
+      <div className="examples">
+        {usual && (
+          <button onClick={() => props.onPick('My usual')}>
+            <Food name="Masala Dosa" size={42} />
+            My usual from {usual.restaurant_name}
+          </button>
+        )}
+        {EXAMPLES.slice(0, usual ? 3 : 4).map(([text, dish]) => (
           <button key={text} onClick={() => props.onPick(text)}>
+            <Food name={dish} size={42} />
             {text}
           </button>
         ))}
@@ -359,6 +391,7 @@ function Reply(props: {
   const hasBill = shown.some((p) => p.type === 'preview');
   return (
     <article className="genie">
+      <img className="face" src="/icon.svg" alt="" />
       <Trace tools={m.parts.filter(isTool)} running={m.running} />
       {m.running === '' && (
         <p className="thinking" role="status" aria-label="Genie is thinking">
