@@ -16,6 +16,7 @@
   --leaf-wash: #e3f2e8;
   --turmeric: #f7b92c;
   --turmeric-wash: #fff3d3;
+  --front: #fff3d3;
   --on-turmeric: #231a02;
   --caution: #755000;
   --chilli: #b8291d;
@@ -46,7 +47,8 @@
   --leaf-deep: #7cd9a6;
   --on-leaf: #08210f;
   --leaf-wash: #1c3629;
-  --turmeric-wash: #37300f;
+  --turmeric-wash: #3a2b14;
+  --front: #12291d;
   --caution: #f6d27a;
   --chilli: #ff9388;
   --chilli-wash: #3d1e1a;
@@ -176,7 +178,7 @@ summary {
   background: var(--tint);
 }
 [data-theme='dark'] .cloth {
-  background: oklch(from var(--tint) 0.34 min(0.055, c) h);
+  background: oklch(from var(--tint) 0.34 min(0.055, c) calc(h + var(--turn, 0)));
 }
 .cloth[data-cuisine='South Indian'] {
   --tint: #dcefd3;
@@ -189,9 +191,11 @@ summary {
 }
 .cloth[data-cuisine='Biryani'] {
   --tint: #fbe5ae;
+  --turn: -28; /* dark yellow is olive, dark amber is not */
 }
 .cloth[data-cuisine='Street Food'] {
   --tint: #ffedb5;
+  --turn: -28;
 }
 .cloth[data-cuisine='Healthy'] {
   --tint: #d3efe4;
@@ -900,7 +904,8 @@ dialog[open] {
   position: relative;
   flex: 1;
   overflow-y: auto;
-  padding: 1.4rem max(1rem, calc((100% - 46rem) / 2)) 1.4rem;
+  --air: 1.4rem;
+  padding: var(--air) max(1rem, calc((100% - 46rem) / 2));
   display: flex;
   flex-direction: column;
   gap: 1.4rem;
@@ -929,10 +934,10 @@ dialog[open] {
   text-align: left;
   border: 0;
   border-radius: 20px;
-  background: var(--turmeric-wash);
+  background: var(--front);
 }
 .idea:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--turmeric) 28%, var(--paper));
+  background: color-mix(in oklab, var(--turmeric) 12%, var(--front));
 }
 .idea > span:first-child {
   display: grid;
@@ -1202,7 +1207,7 @@ dialog[open] {
 /* The answer stays within reach of the thumb, however long the bill is. */
 .slip .actions {
   position: sticky;
-  bottom: -1.4rem; /* the padding of .thread */
+  bottom: calc(-1 * var(--air)); /* the padding of .thread */
   z-index: 1;
   margin: -0.4rem calc(-1 * var(--side)) 0;
   padding: 0.4rem var(--side) 0.6rem;
@@ -1467,7 +1472,7 @@ dialog[open] {
   border: 0;
   background: none;
   resize: none;
-  padding: 0.6rem 0.2rem 0.6rem 0.9rem;
+  padding: calc((44px - 1.5em) / 2) 0.2rem calc((44px - 1.5em) / 2) 0.9rem;
   field-sizing: content;
   max-height: 9rem;
   outline: none;
@@ -2252,6 +2257,11 @@ td .meter {
   width: 7rem;
 }
 
+/* Dark on dark is hard to tell apart, so what is chosen gets the green. */
+[data-theme='dark'] .segments input:checked + span {
+  background: var(--leaf-wash);
+}
+
 /* The front door: what it does on one side, the way in on the other. */
 .auth {
   min-height: 100dvh;
@@ -2264,7 +2274,15 @@ td .meter {
   align-content: start;
   gap: 1.6rem;
   padding: 1.3rem var(--gap) 2.5rem;
-  background: var(--turmeric-wash);
+  background: var(--front);
+}
+.pitch .top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pitch .enter {
+  display: none;
 }
 .pitch h1 {
   font-size: clamp(2.7rem, 1.6rem + 4.6vw, 4.8rem);
@@ -2314,6 +2332,11 @@ td .meter {
   grid-template-columns: minmax(0, 1fr);
   gap: 1.2rem;
 }
+.auth :is(.who, .last) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.2rem;
+}
 .auth form h2 {
   font-size: 1.7rem;
 }
@@ -2334,7 +2357,7 @@ td .meter {
     column-gap: var(--gap);
     align-items: center;
   }
-  .pitch .brand {
+  .pitch .top {
     grid-column: 1 / -1;
   }
   .pitch h1 {
@@ -2342,17 +2365,233 @@ td .meter {
   }
 }
 @media (min-width: 1020px) {
-  .auth {
-    grid-template-columns: minmax(0, 1.25fr) minmax(26rem, 1fr);
+  /* The whole answer on one screen, and the form below it with room for both halves. */
+  .auth:not(.asked) {
+    min-height: 0;
   }
   .pitch {
-    position: sticky;
-    top: 0;
-    height: 100dvh;
-    min-height: 44rem;
+    --edges: max(var(--gap), calc((100% - 74rem) / 2));
+    min-height: min(100dvh, 48rem);
+    grid-template: auto 1fr / minmax(0, 1.15fr) minmax(0, 1fr);
+    align-content: stretch;
+    align-items: center;
+    gap: 1rem clamp(2rem, 5vw, 5rem);
+    padding: 1.2rem var(--edges) 2rem;
+  }
+  .pitch .top {
+    grid-column: 1 / -1;
+  }
+  .pitch .enter {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .pitch h1 {
+    font-size: clamp(3rem, 5.2vw, 5rem);
+  }
+  .sample {
+    justify-self: end;
+    width: 100%;
+    max-width: 30rem;
+  }
+  .sample .where {
+    display: none;
+  }
+  .auth .join {
+    padding-block: 3rem;
+  }
+  .auth form.both {
+    width: min(100%, 74rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.4rem clamp(2rem, 5vw, 4.5rem);
+  }
+  .auth .both .part {
+    align-content: start;
+    padding: 0.4rem 0 0;
+    border: 0;
+  }
+  .auth .both .last {
+    grid-column: 1 / -1;
+    justify-items: end;
+  }
+  .auth .both .last .primary {
+    width: calc(50% - clamp(1rem, 2.5vw, 2.25rem));
+  }
+  /* Sent here to log in: a few words beside the form. */
+  .auth.asked {
+    grid-template-columns: minmax(0, 1.25fr) minmax(26rem, 1fr);
+  }
+  .asked .pitch {
+    --edges: clamp(2rem, 4.5vw, 5rem);
+    min-height: 100dvh;
+    grid-template: auto 1fr / minmax(0, 1fr);
+  }
+}
+
+/* Laptops are wide but not tall, and the browser takes its share. Everything moves closer together. */
+@media (min-width: 1020px) and (max-height: 800px) {
+  html {
+    font-size: 95%;
+  }
+  .page {
+    padding-top: 1.3rem;
+    gap: 1.1rem;
+  }
+  h1 {
+    font-size: 2rem;
+  }
+  .pitch h1 {
+    font-size: clamp(2.8rem, 5vw, 4.6rem);
+  }
+  .chat-head {
+    min-height: 52px;
+  }
+  .thread {
+    --air: 1rem;
+    gap: 1.1rem;
+  }
+  .welcome {
+    gap: 1rem;
+  }
+  .welcome h2 {
+    font-size: 2.3rem;
+  }
+  .welcome p {
+    margin-top: 0.4rem;
+  }
+  .idea {
+    padding-block: 0.8rem;
+  }
+  .examples button {
+    min-height: 52px;
+  }
+  .cart .empty {
+    padding-block: 1rem;
+  }
+  /* A bill that is wide instead of long: what it is on the left, what was checked on the right. */
+  .genie .slip {
+    width: min(100%, 42rem);
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
     grid-template-rows: auto auto 1fr;
-    padding: 2rem clamp(2rem, 4.5vw, 5rem) 0;
-    overflow: hidden;
+    gap: 0.7rem 1.2rem;
+    padding-top: 1rem;
+  }
+  .genie .slip > * {
+    grid-column: 1 / -1;
+  }
+  .genie .slip > .bill {
+    grid-area: 2 / 1 / 4 / 2;
+    padding-block: 0.6rem;
+    gap: 0.4rem;
+    border-bottom: 0;
+  }
+  .genie .slip > .total {
+    grid-area: 4 / 1 / 5 / 2;
+  }
+  .genie .slip > .checks {
+    grid-area: 2 / 2 / 4 / 3;
+    align-content: start;
+    padding: 0.6rem 0.8rem;
+  }
+  .genie .slip > .where {
+    grid-area: 4 / 2 / 5 / 3;
+    font-size: 0.93rem;
+  }
+  .genie .slip .actions .primary {
+    min-height: 44px;
+  }
+  /* Heading and search share a row, so the kitchens start higher up. */
+  .page:has(> .finder) {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 2rem;
+  }
+  .page:has(> .finder) > * {
+    grid-column: 1 / -1;
+  }
+  .page:has(> .finder) > .title {
+    grid-column: 1;
+  }
+  .page > .finder {
+    display: contents;
+  }
+  .finder > * {
+    grid-column: 1 / -1;
+  }
+  .finder > .search {
+    grid-area: 1 / 2;
+    align-self: center;
+  }
+  .search input[type='search'] {
+    min-height: 48px;
+  }
+  .places {
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 1.1rem 1rem;
+  }
+  .places .cloth {
+    height: 116px;
+  }
+  .places .plates {
+    zoom: 0.78;
+  }
+  .kitchen {
+    padding: 1rem 1.5rem;
+  }
+  .kitchen .plates {
+    zoom: 0.8;
+  }
+  .dishes {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19.5rem), 1fr));
+  }
+}
+@media (min-width: 1020px) and (max-height: 680px) {
+  html {
+    font-size: 90%;
+  }
+  .promise {
+    display: none;
+  }
+  .chat-head {
+    min-height: 46px;
+    padding-block: 0.1rem;
+  }
+  .thread {
+    --air: 0.7rem;
+    gap: 0.8rem;
+  }
+  .genie {
+    row-gap: 0.4rem;
+  }
+  .genie .say {
+    gap: 0.2rem;
+  }
+  .genie .slip {
+    row-gap: 0.45rem;
+    padding-top: 0.7rem;
+  }
+  .genie .slip > .bill {
+    gap: 0.15rem;
+    padding-block: 0.35rem 0;
+  }
+  .genie .slip .food {
+    zoom: 0.7;
+  }
+  .genie .slip .actions {
+    padding-block: 0.3rem 0.2rem;
+    margin-top: -0.2rem;
+  }
+  .genie .slip .actions .primary,
+  .genie .slip .actions button {
+    min-height: 40px;
+  }
+  .genie .slip > .checks {
+    gap: 0.1rem;
+    padding-block: 0.4rem;
+    font-size: 0.88rem;
+  }
+}
+@media (min-width: 1160px) and (max-height: 800px) {
+  :root {
+    --nav: 208px;
   }
 }
 

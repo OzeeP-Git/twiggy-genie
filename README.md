@@ -184,7 +184,7 @@ Part of the first 11 was our own harness, which dropped tool results between mes
 - **Time and weather**: the opening idea depends on the time in India and the weather in the user's city.
 - **Memory**: "my usual", "order it again", and a ranking that leans towards what this person ordered before.
 
-Also from the good-to-have list: streaming with a tool trace, and order status pushed into the chat. The app has one navigation that adapts: a bottom bar on phones, a rail of icons on tablets, a sidebar with the cart open beside it on desktops. It works down to 320 pixels wide, in light and dark, and with a keyboard. Tests check every page for that and against the WCAG 2.2 AA rules a program can check.
+Also from the good-to-have list: streaming with a tool trace, and order status pushed into the chat. The app has one navigation that adapts: a bottom bar on phones, a rail of icons on tablets, a sidebar with the cart open beside it on desktops. On a laptop, where the window is wide but not tall, everything moves closer together, so the whole bill fits. It works down to 320 pixels wide, in light and dark, and with a keyboard. Tests check every page for that and against the WCAG 2.2 AA rules a program can check.
 
 ## Run it
 
@@ -204,7 +204,7 @@ For development, run `npm run dev` and `npm run dev:web` side by side and open h
 
 ```bash
 npm test                 # 125 tests: rules, API, MCP, sign-in, Genie with a scripted model
-npm run test:browser     # 22 tests in a real browser: ordering, broken connections, voice, group orders, connecting an app, the order card, accessibility
+npm run test:browser     # 23 tests in a real browser: ordering, broken connections, voice, group orders, connecting an app, the order card, accessibility
 ```
 
 They include every filter checked against the raw data, five simultaneous orders with one confirmation, both MCP protocol generations, stolen and replayed sign-in codes, the planner compared with trying every combination, and a model that tries to order without asking, ignores allergies and claims orders it never placed. CI also runs the exact Vercel bundle as two instances on a real Postgres.

@@ -33,7 +33,10 @@ export function CartPanel(props: { live: Live; onReview: () => void; onClose?: (
           onDone={() => setApprovals((all) => all.filter((x) => x.confirmation_id !== a.confirmation_id))}
         />
       ))}
-      {cart?.items.length === 0 && approvals.length === 0 && (
+      {cart?.items.length === 0 && approvals.length === 0 && active.length > 0 && (
+        <p className="muted">Empty again. Your order is on its way.</p>
+      )}
+      {cart?.items.length === 0 && approvals.length === 0 && active.length === 0 && (
         <Empty title="Nothing on the table yet" art={<Food name="empty plate" size={88} />}>
           Ask Genie or pick a dish. It shows up here straight away.
         </Empty>

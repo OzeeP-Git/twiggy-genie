@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api, type Bill } from '../api.ts';
 import { Slip } from '../parts/Slip.tsx';
 import { blankProfile, ProfileFields, toBody } from '../parts/ProfileFields.tsx';
@@ -45,12 +45,30 @@ export function Auth({ onDone, reason }: { onDone: () => void; reason?: ReactNod
     void enter(mode, mode === 'signup' ? { email, password, name, ...toBody(profile) } : { email, password });
   };
   const signup = mode === 'signup';
+  const form = useRef<HTMLFormElement>(null);
+  const goTo = (chosen: 'signup' | 'login') => {
+    setMode(chosen);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    form.current!.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+    const first = (chosen === 'signup' && form.current!.querySelector<HTMLInputElement>('[name=name]')) || null;
+    (first ?? form.current!.querySelector<HTMLInputElement>('[name=email]')!).focus({ preventScroll: true });
+  };
   return (
-    <main className="auth">
+    <main className={reason ? 'auth asked' : 'auth'}>
       <section className="pitch">
-        <p className="brand">
-          <Brand />
-        </p>
+        <div className="top">
+          <p className="brand">
+            <Brand />
+          </p>
+          {!reason && (
+            <div className="enter">
+              <button className="quiet" onClick={() => goTo('login')}>
+                Log in
+              </button>
+              <button onClick={() => goTo('signup')}>Sign up</button>
+            </div>
+          )}
+        </div>
         <div className="words">
           {reason ?? (
             <>
@@ -79,50 +97,54 @@ export function Auth({ onDone, reason }: { onDone: () => void; reason?: ReactNod
         )}
       </section>
       <div className="join">
-        <form onSubmit={submit}>
-          <h2>{signup ? 'Create your account' : 'Welcome back'}</h2>
-          <Choice
-            name="mode"
-            legend="Account"
-            quiet
-            options={[
-              ['signup', 'Sign up'],
-              ['login', 'Log in'],
-            ]}
-            value={mode}
-            onChange={setMode}
-          />
-          {signup && (
-            <label className="field">
-              Name
-              <input name="name" required maxLength={80} autoComplete="name" />
-            </label>
-          )}
-          <label className="field">
-            Email
-            <input name="email" type="email" required autoComplete="email" />
-          </label>
-          <label className="field">
-            Password
-            <input
-              name="password"
-              type="password"
-              required
-              minLength={signup ? 8 : 1}
-              autoComplete={signup ? 'new-password' : 'current-password'}
+        <form ref={form} onSubmit={submit} className={signup ? 'both' : ''}>
+          <div className="who">
+            <h2>{signup ? 'Create your account' : 'Welcome back'}</h2>
+            <Choice
+              name="mode"
+              legend="Account"
+              quiet
+              options={[
+                ['signup', 'Sign up'],
+                ['login', 'Log in'],
+              ]}
+              value={mode}
+              onChange={setMode}
             />
-            {signup && <small>At least 8 characters</small>}
-          </label>
+            {signup && (
+              <label className="field">
+                Name
+                <input name="name" required maxLength={80} autoComplete="name" />
+              </label>
+            )}
+            <label className="field">
+              Email
+              <input name="email" type="email" required autoComplete="email" />
+            </label>
+            <label className="field">
+              Password
+              <input
+                name="password"
+                type="password"
+                required
+                minLength={signup ? 8 : 1}
+                autoComplete={signup ? 'new-password' : 'current-password'}
+              />
+              {signup && <small>At least 8 characters</small>}
+            </label>
+          </div>
           {signup && (
             <div className="part">
               <p className="muted">What Genie must respect. You can change it any time.</p>
               <ProfileFields value={profile} onChange={setProfile} />
             </div>
           )}
-          {problem && <Notice>{problem}</Notice>}
-          <button className="primary wide" disabled={busy}>
-            {signup ? 'Create account' : 'Log in'}
-          </button>
+          <div className="last">
+            {problem && <Notice>{problem}</Notice>}
+            <button className="primary wide" disabled={busy}>
+              {signup ? 'Create account' : 'Log in'}
+            </button>
+          </div>
         </form>
       </div>
     </main>

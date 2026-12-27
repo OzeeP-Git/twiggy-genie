@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { call, enterAsGuest, fitsPhones, say, shot } from './helpers.ts';
 
 test('sign up, order by chat, watch it arrive and order again', async ({ page }) => {
@@ -173,6 +173,48 @@ test('a phone: the cart opens as a sheet and closes with Escape', async ({ page 
   await fitsPhones(page, 'cart with friends');
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
+});
+
+test('a laptop, wide but not tall, shows what matters without scrolling', async ({ page }) => {
+  for (const [width, height] of [
+    [1297, 584],
+    [1366, 650],
+    [1536, 730],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.context().clearCookies();
+    await page.goto('/');
+    const seen = (what: Locator) => expect(what, `${width} by ${height}`).toBeInViewport({ ratio: 1 });
+    await seen(page.getByRole('button', { name: 'Try it without an account' }));
+    await seen(page.locator('.sample .slip'));
+    await page.locator('.enter').getByRole('button', { name: 'Sign up' }).click();
+    await seen(page.getByLabel('Email'));
+    await seen(page.getByRole('button', { name: 'Create account' }));
+
+    await page.getByRole('button', { name: 'Try it without an account' }).click();
+    await seen(page.getByRole('button', { name: 'Which place near me is rated best?' }));
+    await say(page, "Dinner for four under 1200, one of us is Jain and one can't have dairy");
+    const bill = page.getByRole('group', { name: /^Bill from/ });
+    await expect(bill).toBeVisible();
+    await page.goto('/browse');
+    await seen(page.locator('.places strong').first());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+
+    // The sum is never under the buttons that agree to it.
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Review order' }).click();
+    const last = page.getByRole('group', { name: /^Bill from/ }).last();
+    await seen(last.getByRole('button', { name: 'Yes, place it' }));
+    await expect
+      .poll(async () => {
+        const [total, actions] = [
+          await last.locator('.total').boundingBox(),
+          await last.locator('.actions').boundingBox(),
+        ];
+        return total!.y + total!.height <= actions!.y + 1;
+      })
+      .toBe(true);
+  }
 });
 
 test('a guest can keep the account, and dark colours are remembered', async ({ page }) => {

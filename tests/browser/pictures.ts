@@ -40,9 +40,9 @@ for (const [file, size, inset] of [
 const preview = await open(1200, 630);
 await preview.goto(twiggy);
 await preview.addStyleTag({
-  content: `.auth { grid-template-columns: 1fr } .auth .join, .pitch .actions, .pitch .links { display: none }
+  content: `.auth { grid-template-columns: 1fr } .auth .join, .pitch .actions, .pitch .links, .pitch .enter { display: none }
     .pitch { height: 630px; min-height: 0; padding: 48px 64px; grid-template: auto 1fr / 1fr 27rem; column-gap: 40px; align-items: center }
-    .pitch .brand { font-size: 34px; grid-column: 1 / -1 } .pitch .brand img { width: 46px; height: 46px }
+    .pitch .brand { font-size: 34px } .pitch .brand img { width: 46px; height: 46px }
     .pitch h1 { font-size: 78px } .pitch .words p { font-size: 25px }`,
 });
 await settled(preview);
