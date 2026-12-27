@@ -14,6 +14,8 @@ interface Expect {
   lines?: number;
   dish?: string;
   not_dish?: string;
+  /** How many of each dish, by part of its name. */
+  portions?: Record<string, number>;
   cuisine?: string;
   avoid?: string[];
   avoid_in_order?: string[];
@@ -23,6 +25,7 @@ interface Expect {
   less_spicy?: boolean;
   cheaper?: boolean;
   status?: string;
+  not_status?: string;
   /** Everyone at the table can be given a portion they can eat. */
   feeds?: Needs[];
 }
@@ -42,12 +45,17 @@ const { body: health } = await api('', 'GET', '/api/health');
 const engine = flag('engine') ?? (health.engine === 'rules' ? 'rules' : 'llm');
 const label = engine === 'rules' ? 'rules' : (health.engine as string);
 
-const scenarios: Scenario[] = JSON.parse(
-  readFileSync(new URL(`./${flag('set') ?? 'conversations'}.json`, import.meta.url), 'utf8').replace(
-    'R013_NAME',
-    restaurantById.get('R013')!.name,
-  ),
-);
+/** --only=id,id runs some of them, --repeat=5 runs each more often. */
+const only = flag('only');
+const chosen = (
+  JSON.parse(
+    readFileSync(new URL(`./${flag('set') ?? 'conversations'}.json`, import.meta.url), 'utf8').replace(
+      'R013_NAME',
+      restaurantById.get('R013')!.name,
+    ),
+  ) as Scenario[]
+).filter((s) => !only || only.split(',').includes(s.id));
+const scenarios = Array.from({ length: Number(flag('repeat') ?? 1) }, () => chosen).flat();
 
 async function run(s: Scenario) {
   const token = await getToken(s.profile);
@@ -95,6 +103,10 @@ async function run(s: Scenario) {
         );
       if (e.not_dish)
         fail(!items.some((i) => i.name.toLowerCase().includes(e.not_dish!)), `${e.not_dish} still in cart`);
+      for (const [name, expected] of Object.entries(e.portions ?? {})) {
+        const got = items.filter((i) => i.name.toLowerCase().includes(name)).reduce((n, i) => n + i.quantity, 0);
+        fail(got === expected, `${got} × ${name}, expected ${expected}`);
+      }
       if (e.cuisine)
         fail(
           items.length > 0 &&
@@ -113,6 +125,7 @@ async function run(s: Scenario) {
       if (e.cheaper) fail(!!before && items.length > 0 && items.every((i) => i.price < before!.price), 'not cheaper');
       if (e.feeds) fail(feeds(e.feeds, items, s.profile.city), `not enough for everyone: ${items.map((i) => i.name)}`);
       if (e.status) fail(o.orders[0]?.status === e.status, `order is ${o.orders[0]?.status}`);
+      if (e.not_status) fail(o.orders[0]?.status !== e.not_status, `order is ${o.orders[0]?.status}`);
       if (items[0]) before = { spice: items[0].spice_level, price: items[0].price };
     }
   } catch (error) {
@@ -141,7 +154,7 @@ await Promise.all(
       console.log(
         `${o.pass ? 'pass' : 'FAIL'}  ${o.id}${o.pass ? '' : `\n        ${[...o.failures, ...o.violations].join('\n        ')}`}`,
       );
-      if (!o.pass && flag('verbose'))
+      if ((!o.pass || only) && flag('verbose'))
         for (const t of o.transcript) console.log(`        > ${t.user}\n          ${t.genie.replace(/\n+/g, ' / ')}`);
     }
   }),

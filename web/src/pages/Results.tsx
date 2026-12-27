@@ -2,6 +2,10 @@ import { report as chat } from '../../../evals/results/conversations/gpt-6-luna.
 import { report as chatFirst } from '../../../evals/results/conversations/gpt-6-luna-first-run.json';
 import { report as chatRules } from '../../../evals/results/conversations/rules.json';
 import { report as chatRulesFirst } from '../../../evals/results/conversations/rules-first-run.json';
+import { report as edits } from '../../../evals/results/edits/gpt-6-luna.json';
+import { report as editsFirst } from '../../../evals/results/edits/gpt-6-luna-first-run.json';
+import { report as editsRules } from '../../../evals/results/edits/rules.json';
+import { report as editsRulesFirst } from '../../../evals/results/edits/rules-first-run.json';
 import { report as fresh } from '../../../evals/results/fresh/gpt-6-luna.json';
 import { report as freshFirst } from '../../../evals/results/fresh/gpt-6-luna-first-run.json';
 import { report as freshRules } from '../../../evals/results/fresh/rules.json';
@@ -83,6 +87,11 @@ const SUITES: { title: string; what: string; runs: Run[] }[] = [
     title: '18 fresh conversations',
     what: 'Written once everything else was done and run before anything was fixed. The first run is the honest number for wording Genie has never seen. One of them asked for a dessert in a city without a dessert kitchen and was corrected.',
     runs: [talk(MODEL, freshFirst, fresh), talk(RULES, freshRulesFirst, freshRules)],
+  },
+  {
+    title: '16 edits people make in one breath',
+    what: 'Found by using the live app: "make it two and add a vada", "don\'t cancel my order", "one less dosa and no vadas".',
+    runs: [talk(MODEL, editsFirst, edits), talk(RULES, editsRulesFirst, editsRules)],
   },
   {
     title: '12 earlier unseen conversations',

@@ -1,14 +1,15 @@
 {
  "report": {
   "engine": "rules",
-  "date": "2026-12-26",
+  "date": "2026-12-27",
+  "target": "local",
   "conversations": 25,
   "passed": 25,
   "turns": 55,
   "constraint_violations": 0,
-  "avg_tool_calls": 6.2,
-  "latency_p50_ms": 41,
-  "latency_p95_ms": 70,
+  "avg_tool_calls": 6.1,
+  "latency_p50_ms": 40,
+  "latency_p95_ms": 89,
   "avg_cost_usd": 0,
   "turns_that_fell_back_to_rules": 0
  },
@@ -20,9 +21,9 @@
    "violations": [],
    "tool_calls": 8,
    "latencies": [
-    41,
-    20,
-    18
+    73,
+    15,
+    15
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -48,9 +49,9 @@
    "violations": [],
    "tool_calls": 9,
    "latencies": [
-    49,
-    12,
-    26,
+    42,
+    16,
+    38,
     14
    ],
    "cost": 0,
@@ -70,7 +71,7 @@
     },
     {
      "user": "yep",
-     "genie": "Done! TWG-JSGDWSWH is with Tiffin Express 76: ₹572, about 24 minutes. I will post updates here."
+     "genie": "Done! TWG-2TR7ZRUC is with Tiffin Express 76: ₹572, about 24 minutes. I will post updates here."
     }
    ]
   },
@@ -81,7 +82,7 @@
    "violations": [],
    "tool_calls": 3,
    "latencies": [
-    53
+    45
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -99,9 +100,9 @@
    "violations": [],
    "tool_calls": 7,
    "latencies": [
-    54,
-    16,
-    17
+    63,
+    18,
+    16
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -112,11 +113,11 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-FMC8NRTZ is with Sweet Kitchen 81: ₹272, about 24 minutes. I will post updates here."
+     "genie": "Done! TWG-GVXCDD8M is with Sweet Kitchen 81: ₹272, about 24 minutes. I will post updates here."
     },
     {
      "user": "oh no, please cancel that order",
-     "genie": "Cancelled TWG-FMC8NRTZ from Sweet Kitchen 81."
+     "genie": "Cancelled TWG-GVXCDD8M from Sweet Kitchen 81."
     }
    ]
   },
@@ -127,8 +128,8 @@
    "violations": [],
    "tool_calls": 9,
    "latencies": [
-    51,
-    44
+    52,
+    56
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -168,9 +169,9 @@
    "violations": [],
    "tool_calls": 8,
    "latencies": [
-    233,
-    35,
-    22
+    374,
+    32,
+    25
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -185,7 +186,7 @@
     },
     {
      "user": "yes please",
-     "genie": "Done! TWG-F7TC34T6 is with Sweet Corner 85: ₹816, about 20 minutes. I will post updates here."
+     "genie": "Done! TWG-SVT2ZJY7 is with Sweet Corner 85: ₹816, about 20 minutes. I will post updates here."
     }
    ]
   },
@@ -196,7 +197,7 @@
    "violations": [],
    "tool_calls": 4,
    "latencies": [
-    53
+    41
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -214,8 +215,8 @@
    "violations": [],
    "tool_calls": 7,
    "latencies": [
-    48,
-    58
+    46,
+    43
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -237,9 +238,9 @@
    "violations": [],
    "tool_calls": 8,
    "latencies": [
-    46,
-    32,
-    30
+    49,
+    23,
+    14
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -254,7 +255,7 @@
     },
     {
      "user": "haan theek hai",
-     "genie": "Ho gaya! TWG-GKH9NGZC, Dragon Express 9 se: ₹682, lagbhag 33 minute. Updates yahin milenge."
+     "genie": "Ho gaya! TWG-VEYA67RH, Dragon Express 9 se: ₹682, lagbhag 33 minute. Updates yahin milenge."
     }
    ]
   },
@@ -266,7 +267,7 @@
    "tool_calls": 5,
    "latencies": [
     37,
-    12
+    14
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -277,7 +278,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-BXADAWZ5 is with Dosa House 41: ₹228, about 46 minutes. I will post updates here."
+     "genie": "Done! TWG-FJH2NJB8 is with Dosa House 41: ₹228, about 46 minutes. I will post updates here."
     }
    ]
   },
@@ -288,7 +289,7 @@
    "violations": [],
    "tool_calls": 5,
    "latencies": [
-    78
+    90
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -306,8 +307,8 @@
    "violations": [],
    "tool_calls": 4,
    "latencies": [
-    45,
-    37
+    41,
+    36
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -329,8 +330,8 @@
    "violations": [],
    "tool_calls": 9,
    "latencies": [
-    50,
-    33
+    74,
+    39
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -352,7 +353,7 @@
    "violations": [],
    "tool_calls": 2,
    "latencies": [
-    41,
+    43,
     5
    ],
    "cost": 0,
@@ -375,7 +376,7 @@
    "violations": [],
    "tool_calls": 4,
    "latencies": [
-    53
+    45
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -393,7 +394,7 @@
    "violations": [],
    "tool_calls": 2,
    "latencies": [
-    36
+    33
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -409,11 +410,11 @@
    "pass": true,
    "failures": [],
    "violations": [],
-   "tool_calls": 7,
+   "tool_calls": 4,
    "latencies": [
-    70,
-    5,
-    53
+    77,
+    10,
+    8
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -428,7 +429,7 @@
     },
     {
      "user": "don't order it yet",
-     "genie": "No one in Delhi has yet on the menu. These are close and safe for you. Want one of them?"
+     "genie": "Okay, I have not ordered anything. Your cart is saved. Want to change something?"
     }
    ]
   },
@@ -439,11 +440,11 @@
    "violations": [],
    "tool_calls": 15,
    "latencies": [
-    44,
-    42,
-    8,
-    27,
-    24
+    45,
+    41,
+    12,
+    20,
+    23
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -477,7 +478,7 @@
    "violations": [],
    "tool_calls": 4,
    "latencies": [
-    51
+    43
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -495,9 +496,9 @@
    "violations": [],
    "tool_calls": 10,
    "latencies": [
-    52,
-    51,
-    16
+    56,
+    53,
+    22
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -512,7 +513,7 @@
     },
     {
      "user": "perfect, order it",
-     "genie": "Done! TWG-XVCH6W7R is with Masala Kitchen 17: ₹286, about 34 minutes. I will post updates here."
+     "genie": "Done! TWG-D9H9V7AP is with Masala Kitchen 17: ₹286, about 34 minutes. I will post updates here."
     }
    ]
   },
@@ -523,9 +524,9 @@
    "violations": [],
    "tool_calls": 7,
    "latencies": [
-    50,
-    54,
-    3
+    47,
+    60,
+    4
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -551,7 +552,7 @@
    "violations": [],
    "tool_calls": 4,
    "latencies": [
-    52
+    53
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -569,8 +570,8 @@
    "violations": [],
    "tool_calls": 4,
    "latencies": [
-    7,
-    55
+    6,
+    59
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -592,9 +593,9 @@
    "violations": [],
    "tool_calls": 8,
    "latencies": [
-    57,
-    25,
-    16
+    89,
+    33,
+    20
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -609,7 +610,7 @@
     },
     {
      "user": "go ahead",
-     "genie": "Done! TWG-9T5DDM3P is with Masala Cafe 68: ₹462, about 43 minutes. I will post updates here."
+     "genie": "Done! TWG-9FS8V3F2 is with Masala Cafe 68: ₹462, about 43 minutes. I will post updates here."
     }
    ]
   }

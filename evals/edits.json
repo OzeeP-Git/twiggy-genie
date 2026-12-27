@@ -1,0 +1,173 @@
+[
+  {
+    "id": "two-wishes",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "steps": [
+      { "say": "masala dosa", "expect": { "preview": true, "portions": { "dosa": 1 } } },
+      {
+        "say": "make it two and add a medu vada",
+        "expect": { "preview": true, "orders": 0, "portions": { "dosa": 2, "vada": 1 } }
+      }
+    ]
+  },
+  {
+    "id": "two-quantities",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "steps": [
+      {
+        "say": "one masala dosa and one medu vada",
+        "expect": { "preview": true, "portions": { "dosa": 1, "vada": 1 } }
+      },
+      {
+        "say": "make the dosa two and the vada three",
+        "expect": { "preview": true, "orders": 0, "portions": { "dosa": 2, "vada": 3 } }
+      }
+    ]
+  },
+  {
+    "id": "two-out",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "steps": [
+      { "say": "masala dosa, medu vada and idli sambar", "expect": { "preview": true, "lines": 3 } },
+      {
+        "say": "take out the vada and the idli",
+        "expect": { "preview": true, "orders": 0, "portions": { "dosa": 1, "vada": 0, "idli": 0 } }
+      }
+    ]
+  },
+  {
+    "id": "swap-and-double",
+    "profile": { "diet": "veg", "allergens": [], "city": "Delhi" },
+    "steps": [
+      { "say": "chole bhature", "expect": { "preview": true, "dish": "chole bhature" } },
+      {
+        "say": "swap it for dal makhani and make that two",
+        "expect": { "preview": true, "orders": 0, "portions": { "chole": 0, "dal makhani": 2 } }
+      }
+    ]
+  },
+  {
+    "id": "one-more-thing",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "steps": [
+      { "say": "masala dosa", "expect": { "preview": true, "portions": { "dosa": 1 } } },
+      {
+        "say": "one more thing, a medu vada please",
+        "expect": { "preview": true, "orders": 0, "portions": { "dosa": 1, "vada": 1 } }
+      }
+    ]
+  },
+  {
+    "id": "one-more-of-something-new",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "steps": [
+      { "say": "masala dosa", "expect": { "preview": true, "portions": { "dosa": 1 } } },
+      {
+        "say": "and one more idli sambar",
+        "expect": { "preview": true, "orders": 0, "portions": { "dosa": 1, "idli": 1 } }
+      }
+    ]
+  },
+  {
+    "id": "do-not-cancel",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "steps": [
+      { "say": "masala dosa", "expect": { "preview": true } },
+      { "say": "yes", "expect": { "orders": 1 } },
+      { "say": "please don't cancel my order", "expect": { "orders": 1, "not_status": "CANCELLED" } }
+    ]
+  },
+  {
+    "id": "can-i-cancel",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "steps": [
+      { "say": "masala dosa", "expect": { "preview": true } },
+      { "say": "yes", "expect": { "orders": 1 } },
+      { "say": "can I still cancel my order?", "expect": { "asks": true, "not_status": "CANCELLED" } },
+      { "say": "yes please", "expect": { "orders": 1, "status": "CANCELLED" } }
+    ]
+  },
+  {
+    "id": "keep-that-dish",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "steps": [
+      { "say": "masala dosa and medu vada", "expect": { "preview": true, "lines": 2 } },
+      { "say": "don't remove the vada, I like it", "expect": { "orders": 0, "portions": { "dosa": 1, "vada": 1 } } }
+    ]
+  },
+  {
+    "id": "cancel-one-dish",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "steps": [
+      { "say": "masala dosa and medu vada", "expect": { "preview": true, "lines": 2 } },
+      { "say": "cancel the vada", "expect": { "preview": true, "orders": 0, "portions": { "dosa": 1, "vada": 0 } } }
+    ]
+  },
+  {
+    "id": "everything-out",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "steps": [
+      { "say": "masala dosa and medu vada", "expect": { "preview": true, "lines": 2 } },
+      { "say": "remove everything", "expect": { "orders": 0, "empty": true } },
+      { "say": "a gulab jamun please", "expect": { "preview": true, "portions": { "gulab jamun": 1 }, "lines": 1 } }
+    ]
+  },
+  {
+    "id": "hinglish-two-wishes",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "steps": [
+      { "say": "ek masala dosa chahiye", "expect": { "preview": true, "portions": { "dosa": 1 } } },
+      {
+        "say": "dosa do kar do aur ek medu vada bhi daal do",
+        "expect": { "preview": true, "orders": 0, "portions": { "dosa": 2, "vada": 1 } }
+      }
+    ]
+  },
+  {
+    "id": "put-it-back",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "steps": [
+      { "say": "masala dosa and medu vada", "expect": { "preview": true, "lines": 2 } },
+      { "say": "remove the vada", "expect": { "preview": true, "portions": { "dosa": 1, "vada": 0 } } },
+      {
+        "say": "hmm no, put the vada back",
+        "expect": { "preview": true, "orders": 0, "portions": { "dosa": 1, "vada": 1 } }
+      }
+    ]
+  },
+  {
+    "id": "one-less-and-none",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "steps": [
+      { "say": "3 masala dosas and 2 medu vadas", "expect": { "preview": true, "portions": { "dosa": 3, "vada": 2 } } },
+      {
+        "say": "one less dosa and no vadas",
+        "expect": { "preview": true, "orders": 0, "portions": { "dosa": 2, "vada": 0 } }
+      }
+    ]
+  },
+  {
+    "id": "change-one-keep-one",
+    "profile": { "diet": "nonveg", "allergens": [], "city": "Delhi" },
+    "steps": [
+      { "say": "butter chicken and jeera rice", "expect": { "preview": true, "lines": 2 } },
+      {
+        "say": "change the rice to aloo paratha and keep the chicken",
+        "expect": {
+          "preview": true,
+          "orders": 0,
+          "portions": { "butter chicken": 1, "jeera rice": 0, "aloo paratha": 1 }
+        }
+      }
+    ]
+  },
+  {
+    "id": "same-again-but-two",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "steps": [
+      { "say": "masala dosa", "expect": { "preview": true } },
+      { "say": "yes", "expect": { "orders": 1 } },
+      { "say": "same again, but make it two", "expect": { "preview": true, "orders": 1, "portions": { "dosa": 2 } } }
+    ]
+  }
+]

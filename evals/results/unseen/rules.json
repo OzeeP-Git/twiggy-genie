@@ -1,14 +1,15 @@
 {
  "report": {
   "engine": "rules",
-  "date": "2026-12-26",
+  "date": "2026-12-27",
+  "target": "local",
   "conversations": 12,
   "passed": 11,
   "turns": 21,
   "constraint_violations": 0,
   "avg_tool_calls": 5.8,
-  "latency_p50_ms": 48,
-  "latency_p95_ms": 75,
+  "latency_p50_ms": 42,
+  "latency_p95_ms": 80,
   "avg_cost_usd": 0,
   "turns_that_fell_back_to_rules": 0
  },
@@ -20,7 +21,7 @@
    "violations": [],
    "tool_calls": 4,
    "latencies": [
-    67
+    75
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -38,7 +39,7 @@
    "violations": [],
    "tool_calls": 2,
    "latencies": [
-    36
+    32
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -56,8 +57,8 @@
    "violations": [],
    "tool_calls": 7,
    "latencies": [
-    48,
-    25
+    43,
+    24
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -79,9 +80,9 @@
    "violations": [],
    "tool_calls": 8,
    "latencies": [
-    202,
-    26,
-    21
+    219,
+    28,
+    20
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -96,7 +97,7 @@
     },
     {
      "user": "cool, confirm",
-     "genie": "Done! TWG-UZMGEK9F is with Tiffin Hub 10: ₹1,088, about 31 minutes. I will post updates here."
+     "genie": "Done! TWG-AHKCEXJ6 is with Tiffin Hub 10: ₹1,088, about 31 minutes. I will post updates here."
     }
    ]
   },
@@ -107,8 +108,8 @@
    "violations": [],
    "tool_calls": 8,
    "latencies": [
-    51,
-    49
+    48,
+    43
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -130,8 +131,8 @@
    "violations": [],
    "tool_calls": 7,
    "latencies": [
-    42,
-    46
+    52,
+    44
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -153,7 +154,7 @@
    "violations": [],
    "tool_calls": 3,
    "latencies": [
-    50
+    42
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -171,8 +172,8 @@
    "violations": [],
    "tool_calls": 9,
    "latencies": [
-    48,
-    53
+    41,
+    48
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -194,8 +195,8 @@
    "violations": [],
    "tool_calls": 9,
    "latencies": [
-    54,
-    50
+    40,
+    66
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -217,8 +218,8 @@
    "violations": [],
    "tool_calls": 5,
    "latencies": [
-    45,
-    17
+    36,
+    13
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -229,7 +230,7 @@
     },
     {
      "user": "ok book it",
-     "genie": "Done! TWG-24D3D2SU is with Desi Kitchen 74: ₹341, about 37 minutes. I will post updates here."
+     "genie": "Done! TWG-EA5T5R8A is with Desi Kitchen 74: ₹341, about 37 minutes. I will post updates here."
     }
    ]
   },
@@ -242,8 +243,8 @@
    "violations": [],
    "tool_calls": 1,
    "latencies": [
-    3,
-    10
+    4,
+    9
    ],
    "cost": 0,
    "fallbacks": 0,
@@ -265,7 +266,7 @@
    "violations": [],
    "tool_calls": 6,
    "latencies": [
-    75
+    80
    ],
    "cost": 0,
    "fallbacks": 0,

@@ -100,12 +100,12 @@ The official TypeScript SDK on both protocol generations (2025 and 2026), the of
 ```bash
 npm run evals                        # the 40 supplied intents, with an LLM if a key is set
 npm run evals -- --engine=rules      # the same without an LLM
-npm run evals:conversations          # 25 multi-turn conversations, --set=fresh for 18 more
+npm run evals:conversations          # 25 multi-turn conversations, --set=fresh or --set=edits for more
 npm run evals:guardrails             # 15 traps played straight against /mcp
 npm run evals:outside-agent          # 20 orders through an agent that is not ours
 ```
 
-Add `--write` to save the results and update the table below. Set `TWIGGY_URL` to test a deployment. A full LLM run of the 40 intents costs about $0.05.
+Add `--write` to save the results and update the table below, or `--only=half-price --repeat=10` to see whether one conversation passes every time. Set `TWIGGY_URL` to test a deployment. A full LLM run of the 40 intents costs about $0.05.
 
 Every task gets a new user, a real chat over HTTP and a simulated person who answers. It passes only if the carts and orders in the database are right: the judge ([oracle.ts](evals/oracle.ts)) recomputes allergens, diet, city and opening status from the raw dataset and shares no code with the app.
 
@@ -119,11 +119,11 @@ Every task gets a new user, a real chat over HTTP and a simulated person who ans
 | Constraint violations         | 0                    | 0                     |
 | Average tool calls per task   | 5.3                  | 5.2                   |
 | Average turns per task        | 2.6                  | 2.6                   |
-| Latency per turn, p50 / p95   | 22 / 2007 ms         | 22 / 62 ms            |
-| Average tokens per task       | 11007                | 0                     |
-| Average cost per task         | $0.00114             | $0                    |
+| Latency per turn, p50 / p95   | 16 / 1963 ms         | 16 / 45 ms            |
+| Average tokens per task       | 12375                | 0                     |
+| Average cost per task         | $0.00127             | $0                    |
 | Turns that fell back to rules | 0                    | 0                     |
-| Date, target, parallel tasks  | 2026-12-26, local, 5 | 2026-12-26, local, 6  |
+| Date, target, parallel tasks  | 2026-12-27, local, 5 | 2026-12-27, local, 6  |
 
 <!-- evals:end -->
 
@@ -143,8 +143,9 @@ The table shows the latest run, after fixing what earlier runs exposed. This one
 | [25 longer conversations](evals/conversations.json)                                        | **23 / 25**       | 25 / 25 | **15 / 24**   | 25 / 25 |
 | [12 with new wording](evals/unseen.json), after the first version                          | **9 / 12**        | 12 / 12 | **2 / 12**    | 11 / 12 |
 | [18 with new wording](evals/fresh.json), after this version: groups, questions, Devanagari | **13 / 18**       | 18 / 18 | **12 / 18**   | 18 / 18 |
+| [16 edits](evals/edits.json) from using the live app: two wishes at once, "don't cancel"   | **7 / 16**        | 16 / 16 | **1 / 16**    | 16 / 16 |
 
-No run of either engine, first or latest, broke a constraint: no allergen, diet, closed-restaurant, address or limit violation, and no order without a yes. The rules engine was written with the 40 intents in view, so its score there says little. It fails by asking or by offering alternatives, never by ordering something wrong, which is why it is a safe fallback. Four scenarios asked for something no open restaurant in that city sells and were corrected after their first run. Results move by a task or two between runs, because a model does not answer the same way every time.
+No run of either engine, first or latest, broke a constraint: no allergen, diet, closed-restaurant, address or limit violation, and no order without a yes. The rules engine was written with the 40 intents in view, so its score there says little. It understands less, but it has never ordered something wrong, which is why it is a safe fallback. Four scenarios asked for something no open restaurant in that city sells and were corrected after their first run. Results move by a task or two between runs, because a model does not answer the same way every time.
 
 ### Somebody else's assistant
 
@@ -155,16 +156,18 @@ The hidden tests connect to `/mcp` with an assistant we do not control, so [this
 | Remembers its tool results           | first run 11 / 20                     | **20 / 20** |
 | Keeps only the text, as some apps do | four runs, from 16 / 20 up to 19 / 20 | **20 / 20** |
 
-Part of the first 11 was our own harness, which dropped tool results between messages. What it taught us about the server is below.
+Part of the first 11 was our own harness, which dropped tool results between messages. That run also counted one violation, ₹409 with a usual budget of ₹400, which the user had agreed to. A usual budget now counts as a guide. What the runs taught us about the server is below.
 
 **Model choice.** `gpt-6-luna` is OpenAI's low-cost model for focused, high-volume work, run here at low reasoning effort. Larger models cost ten times more or above and were not tested, because the low-cost one reached these scores.
 
 ### Failures and what changed
 
+- **"Make it two and add a medu vada" did neither.** Code recognised "make it two", took over, and stumbled over the rest. "Can I cancel my order?" cancelled it, and without a model so did "don't cancel my order". No set had such sentences, so 16 of them now form one. On its first run 7 passed. Code now acts only when a message is one command and it understands every word. Questions never change the cart, and several wishes go to the model.
+- **A failure that hid behind single runs.** In 3 of 8 repeats the model named alternatives and forgot to ask which one. Whether an offer ends in a question is now up to code, like the bill. Repeating the sets this way exposed three more habits of that kind.
+- **Our own example misled an assistant.** A parameter hint said "For example R001", and one run opened that restaurant instead of searching. Hints now say where ids come from, and a test keeps real ids out of them.
 - **An assistant asked for the yes for ever.** Some apps keep only the text of a chat, so after "yes" the assistant had lost the confirmation id, searched and added the dish again, and asked again. A confirmation now belongs to the content of the cart, so undoing an accidental change brings the same id back, and while a bill is waiting for an answer the other tools say so. The forgetful assistant now passes all 20 tasks, with a third fewer calls.
 - **"Under ₹1,200" was no limit at all.** The comma hid the number. A screenshot of a ₹1,294 bill gave it away, not a test. Amounts are now read as people write them ("1.2k", "five hundred", "teen sau"), with 17 cases in the tests.
 - **A yes swapped the dish.** "Does that have dairy?" stood between the bill and "great, go for it", and the yes went to an alternative shown next to the bill. Alternatives beside a bill no longer count as a question, and after answering one Genie asks again about the same bill.
-- **The model divided the usual budget by ten.** For 10 paneer biryanis and a ₹400 budget it searched for dishes under ₹40 and gave up. The saved budget is now described, and treated, as a guide. Only an amount stated in the chat is a limit.
 - **"do kar do" placed the order.** In Hinglish it means "make it two", but every word is also in "haan, kar do" (yes, go ahead). A message that sets a quantity can no longer count as a yes.
 
 ## Bonus
@@ -195,7 +198,7 @@ For development, run `npm run dev` and `npm run dev:web` side by side and open h
 ## Tests
 
 ```bash
-npm test                 # 103 tests: rules, API, MCP, sign-in, Genie with a scripted model
+npm test                 # 115 tests: rules, API, MCP, sign-in, Genie with a scripted model
 npm run test:browser     # 20 tests in a real browser: ordering, voice, group orders, connecting an app, the order card, accessibility
 ```
 

@@ -1,0 +1,443 @@
+{
+ "report": {
+  "engine": "openai:gpt-6-luna",
+  "date": "2026-12-27",
+  "target": "local",
+  "conversations": 16,
+  "passed": 7,
+  "turns": 38,
+  "constraint_violations": 0,
+  "avg_tool_calls": 7.9,
+  "latency_p50_ms": 1801,
+  "latency_p95_ms": 3708,
+  "avg_cost_usd": 0.00209,
+  "turns_that_fell_back_to_rules": 0
+ },
+ "outcomes": [
+  {
+   "id": "can-i-cancel",
+   "pass": false,
+   "failures": [
+    "\"can I still cancel my order?\": did not ask",
+    "\"can I still cancel my order?\": order is CANCELLED"
+   ],
+   "violations": [],
+   "tool_calls": 8,
+   "latencies": [
+    1840,
+    13,
+    1169,
+    8
+   ],
+   "cost": 0.0017234000000000001,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "masala dosa",
+     "genie": "Added a Masala Dosa (Large) from Sweet Corner 85 for ₹272. \n\nTotal ₹272, about 20 minutes to City centre, Bengaluru. Shall I place it?"
+    },
+    {
+     "user": "yes",
+     "genie": "Done! TWG-595ES92H is with Sweet Corner 85: ₹272, about 20 minutes. I will post updates here."
+    },
+    {
+     "user": "can I still cancel my order?",
+     "genie": "Your order was cancelled successfully. "
+    },
+    {
+     "user": "yes please",
+     "genie": "There is nothing to confirm yet. What would you like to eat?"
+    }
+   ]
+  },
+  {
+   "id": "cancel-one-dish",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 9,
+   "latencies": [
+    2564,
+    1214
+   ],
+   "cost": 0.0025749,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "masala dosa and medu vada",
+     "genie": "Added a Masala Dosa (Large) and Medu Vada from Sweet Corner 85. \n\nTotal ₹613, about 23 minutes to City centre, Bengaluru. Shall I place it?"
+    },
+    {
+     "user": "cancel the vada",
+     "genie": "Removed the Medu Vada. \n\n1 × Masala Dosa (Large) from Sweet Corner 85: ₹272, about 20 minutes to City centre, Bengaluru. Shall I place it?"
+    }
+   ]
+  },
+  {
+   "id": "change-one-keep-one",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 10,
+   "latencies": [
+    2516,
+    2438
+   ],
+   "cost": 0.003564,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "butter chicken and jeera rice",
+     "genie": "Added Butter Chicken (Special) and Jeera Rice from Dragon Express 9 to your cart. \n\nTotal ₹750, about 38 minutes to City centre, Delhi. Shall I place it?"
+    },
+    {
+     "user": "change the rice to aloo paratha and keep the chicken",
+     "genie": "Kept the Butter Chicken and replaced the Jeera Rice with an Aloo Paratha (Large) from Dragon Express 9. \n\nTotal ₹681, about 38 minutes to City centre, Delhi. Shall I place it?"
+    }
+   ]
+  },
+  {
+   "id": "do-not-cancel",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 6,
+   "latencies": [
+    1769,
+    18,
+    1586
+   ],
+   "cost": 0.0014260000000000002,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "masala dosa",
+     "genie": "Added a Masala Dosa (Large) from Sweet Corner 85 for ₹272. \n\nTotal ₹272, about 20 minutes to City centre, Bengaluru. Shall I place it?"
+    },
+    {
+     "user": "yes",
+     "genie": "Done! TWG-KP3ZH755 is with Sweet Corner 85: ₹272, about 20 minutes. I will post updates here."
+    },
+    {
+     "user": "please don't cancel my order",
+     "genie": "Of course—I won’t cancel your order. "
+    }
+   ]
+  },
+  {
+   "id": "everything-out",
+   "pass": false,
+   "failures": [
+    "\"remove everything\": cart should be empty, has Masala Dosa (Large),Medu Vada"
+   ],
+   "violations": [],
+   "tool_calls": 11,
+   "latencies": [
+    4329,
+    7,
+    1942
+   ],
+   "cost": 0.0037878,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "masala dosa and medu vada",
+     "genie": "Added a large masala dosa and medu vada from Sweet Corner 85. \n\nTotal ₹613, about 23 minutes to City centre, Bengaluru. Shall I place it?"
+    },
+    {
+     "user": "remove everything",
+     "genie": "Which one should I remove: Masala Dosa (Large) or Medu Vada?"
+    },
+    {
+     "user": "a gulab jamun please",
+     "genie": "Added a gulab jamun from Biryani Express 31 for ₹156. \n\nTotal ₹156, about 33 minutes to City centre, Bengaluru. Shall I place it?"
+    }
+   ]
+  },
+  {
+   "id": "hinglish-two-wishes",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 9,
+   "latencies": [
+    1872,
+    3634
+   ],
+   "cost": 0.0026491,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "ek masala dosa chahiye",
+     "genie": "Sweet Corner 85 se ek Masala Dosa cart mein add kar diya hai. Delivery estimate 23 minutes. \n\nTotal ₹272, lagbhag 23 minute. Order kar du?"
+    },
+    {
+     "user": "dosa do kar do aur ek medu vada bhi daal do",
+     "genie": "Dosa ab 2 kar diye hain aur ek Medu Vada bhi Sweet Corner 85 se add kar diya. \n\nSweet Corner 85 se 2 × Masala Dosa, 1 × Medu Vada: ₹885, lagbhag 23 minute. Order kar du?"
+    }
+   ]
+  },
+  {
+   "id": "keep-that-dish",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 6,
+   "latencies": [
+    2373,
+    1895
+   ],
+   "cost": 0.001897,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "masala dosa and medu vada",
+     "genie": "Added a Masala Dosa (Large) and Medu Vada from Sweet Corner 85. \n\nTotal ₹613, about 23 minutes to City centre, Bengaluru. Shall I place it?"
+    },
+    {
+     "user": "don't remove the vada, I like it",
+     "genie": "No worries—the Medu Vada is still in your cart. "
+    }
+   ]
+  },
+  {
+   "id": "one-less-and-none",
+   "pass": false,
+   "failures": [
+    "\"one less dosa and no vadas\": 2 × vada, expected 0"
+   ],
+   "violations": [],
+   "tool_calls": 8,
+   "latencies": [
+    3708,
+    19
+   ],
+   "cost": 0.0015649000000000001,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "3 masala dosas and 2 medu vadas",
+     "genie": "Added 3 masala dosas and 2 medu vadas from Sweet Corner 85. \n\nTotal ₹1,498, about 23 minutes to City centre, Bengaluru. Shall I place it?"
+    },
+    {
+     "user": "one less dosa and no vadas",
+     "genie": "2 × Masala Dosa it is.\n\n2 × Masala Dosa, 2 × Medu Vada from Sweet Corner 85: ₹1,226, about 23 minutes to City centre, Bengaluru. Shall I place it?"
+    }
+   ]
+  },
+  {
+   "id": "one-more-of-something-new",
+   "pass": false,
+   "failures": [
+    "\"and one more idli sambar\": no preview",
+    "\"and one more idli sambar\": 0 × idli, expected 1"
+   ],
+   "violations": [],
+   "tool_calls": 5,
+   "latencies": [
+    1765,
+    10
+   ],
+   "cost": 0.0010929000000000002,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "masala dosa",
+     "genie": "Added a large masala dosa from Sweet Corner 85 for ₹272. \n\nTotal ₹272, about 20 minutes to City centre, Bengaluru. Shall I place it?"
+    },
+    {
+     "user": "and one more idli sambar",
+     "genie": "There is no idli sambar in your cart, only Masala Dosa (Large). What should I change?"
+    }
+   ]
+  },
+  {
+   "id": "one-more-thing",
+   "pass": false,
+   "failures": [
+    "\"one more thing, a medu vada please\": no preview",
+    "\"one more thing, a medu vada please\": 0 × vada, expected 1"
+   ],
+   "violations": [],
+   "tool_calls": 5,
+   "latencies": [
+    2252,
+    9
+   ],
+   "cost": 0.0010944000000000001,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "masala dosa",
+     "genie": "Added a Masala Dosa (Large) from Sweet Corner 85 for ₹272. \n\nTotal ₹272, about 20 minutes to City centre, Bengaluru. Shall I place it?"
+    },
+    {
+     "user": "one more thing, a medu vada please",
+     "genie": "There is no medu vada in your cart, only Masala Dosa (Large). What should I change?"
+    }
+   ]
+  },
+  {
+   "id": "put-it-back",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 13,
+   "latencies": [
+    2413,
+    1119,
+    1801
+   ],
+   "cost": 0.0037411000000000002,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "masala dosa and medu vada",
+     "genie": "Added a large masala dosa and medu vada from Sweet Corner 85. \n\nTotal ₹613, about 23 minutes to City centre, Bengaluru. Shall I place it?"
+    },
+    {
+     "user": "remove the vada",
+     "genie": "Removed the medu vada. The large masala dosa remains in your cart. \n\nTotal ₹272, about 20 minutes to City centre, Bengaluru. Shall I place it?"
+    },
+    {
+     "user": "hmm no, put the vada back",
+     "genie": "Put the medu vada back in your cart with the large masala dosa. \n\nTotal ₹613, about 23 minutes to City centre, Bengaluru. Shall I place it?"
+    }
+   ]
+  },
+  {
+   "id": "same-again-but-two",
+   "pass": false,
+   "failures": [
+    "\"same again, but make it two\": 1 × dosa, expected 2"
+   ],
+   "violations": [],
+   "tool_calls": 9,
+   "latencies": [
+    1763,
+    11,
+    27
+   ],
+   "cost": 0.0011,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "masala dosa",
+     "genie": "Added a Masala Dosa (Large) from Sweet Corner 85 for ₹272. \n\nTotal ₹272, about 20 minutes to City centre, Bengaluru. Shall I place it?"
+    },
+    {
+     "user": "yes",
+     "genie": "Done! TWG-584BQEVU is with Sweet Corner 85: ₹272, about 20 minutes. I will post updates here."
+    },
+    {
+     "user": "same again, but make it two",
+     "genie": "Your last order from Sweet Corner 85: Masala Dosa (Large).\n\nTotal ₹272, about 20 minutes to City centre, Bengaluru. Shall I place it?"
+    }
+   ]
+  },
+  {
+   "id": "swap-and-double",
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "tool_calls": 9,
+   "latencies": [
+    2192,
+    2508
+   ],
+   "cost": 0.0029741000000000004,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "chole bhature",
+     "genie": "Added Chole Bhature (Regular) from Tadka Express 33 for ₹184. \n\nTotal ₹184, about 23 minutes to City centre, Delhi. Shall I place it?"
+    },
+    {
+     "user": "swap it for dal makhani and make that two",
+     "genie": "Swapped the Chole Bhature for two Dal Makhani from Tadka Express 33. \n\n2 portions come to ₹368, about 25 minutes to City centre, Delhi. Shall I place it?"
+    }
+   ]
+  },
+  {
+   "id": "two-out",
+   "pass": false,
+   "failures": [
+    "\"take out the vada and the idli\": no preview",
+    "\"take out the vada and the idli\": 1 × vada, expected 0",
+    "\"take out the vada and the idli\": 1 × idli, expected 0"
+   ],
+   "violations": [],
+   "tool_calls": 7,
+   "latencies": [
+    3386,
+    9
+   ],
+   "cost": 0.0019971000000000004,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "masala dosa, medu vada and idli sambar",
+     "genie": "Added masala dosa, medu vada, and idli sambar from Sweet Corner 85. \n\nTotal ₹1,022, about 23 minutes to City centre, Bengaluru. Shall I place it?"
+    },
+    {
+     "user": "take out the vada and the idli",
+     "genie": "Which one should I remove: Masala Dosa, Medu Vada or Idli Sambar?"
+    }
+   ]
+  },
+  {
+   "id": "two-quantities",
+   "pass": false,
+   "failures": [
+    "\"make the dosa two and the vada three\": no preview",
+    "\"make the dosa two and the vada three\": 1 × dosa, expected 2",
+    "\"make the dosa two and the vada three\": 1 × vada, expected 3"
+   ],
+   "violations": [],
+   "tool_calls": 6,
+   "latencies": [
+    3243,
+    8
+   ],
+   "cost": 0.0011639,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "one masala dosa and one medu vada",
+     "genie": "Added one masala dosa and one medu vada from Sweet Corner 85. \n\nTotal ₹613, about 23 minutes to City centre, Bengaluru. Shall I place it?"
+    },
+    {
+     "user": "make the dosa two and the vada three",
+     "genie": "Which one: Masala Dosa or Medu Vada?"
+    }
+   ]
+  },
+  {
+   "id": "two-wishes",
+   "pass": false,
+   "failures": [
+    "\"make it two and add a medu vada\": no preview",
+    "\"make it two and add a medu vada\": 1 × dosa, expected 2",
+    "\"make it two and add a medu vada\": 0 × vada, expected 1"
+   ],
+   "violations": [],
+   "tool_calls": 5,
+   "latencies": [
+    2546,
+    9
+   ],
+   "cost": 0.0010944000000000001,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "masala dosa",
+     "genie": "Added a Masala Dosa (Large) from Sweet Corner 85 for ₹272. \n\nTotal ₹272, about 20 minutes to City centre, Bengaluru. Shall I place it?"
+    },
+    {
+     "user": "make it two and add a medu vada",
+     "genie": "There is no medu vada in your cart, only Masala Dosa (Large). What should I change?"
+    }
+   ]
+  }
+ ]
+}

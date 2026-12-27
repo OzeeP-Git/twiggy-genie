@@ -90,7 +90,7 @@ Most assistants see only the tool list, so each description says when to use a t
 
 - **Say why, and what else.** An empty search explains what was dropped and why ("3 contain an allergen, 2 are closed") and lists safe alternatives. A refusal names the rule and the way out.
 - **Say what a missing label means.** Asked "does it have nuts?" about a dish without a nut label, a model answered that it could not confirm. The menu and cart tools now name the seven allergens that kitchens label, so a missing one is an answer.
-- **Accept what clients send.** `null` for "not given", camelCase, "₹300", a comma list for an array: `src/mcp/arguments.ts` turns these into what the schema expects, and leaves anything unclear to be refused.
+- **Accept what clients send.** `null` for "not given", camelCase, "₹300", a comma list for an array, a restaurant's name for its id: `src/mcp/arguments.ts` turns these into what the schema expects, and leaves anything unclear to be refused.
 - **Plain schemas.** Inputs use only types, enums and ranges, because some model APIs reject more. A test enforces it.
 - **Expect forgetting.** Apps that keep only the chat text lose ids. While a bill waits for an answer, searches and carts carry a reminder with its id.
 - **Do the arithmetic for them.** `plan_group_meal` gives everyone the cheapest dish they can eat, then keeps making the upgrade that adds the most rating per rupee until nothing affordable helps. In the tests it stays within 5% of the best plan that trying every combination finds. The cart remembers who is eating, and each preview checks by matching portions to people that nobody was left out.
@@ -102,17 +102,18 @@ Most assistants see only the tool list, so each description says when to use a t
 
 1. **Read** limits, allergies and who is eating from the user's words with code. They are kept in the conversation and merged into every tool call, so they do not depend on a model remembering them.
 2. **A plain yes** to the bill shown in the previous message places the order directly. No model is involved.
-3. **What code reads exactly, code does**: "make it two", "remove the rice", "dinner for four, one is Jain", "does it have nuts?", "where is my order". At once, and for free.
+3. **What code understands completely, code does**: "make it two", "remove the rice", "dinner for four, one is Jain", "does it have nuts?", "where is my order". At once, and for free. One unknown word or a second wish, as in "make it two and add a naan", and the model gets the whole message.
 4. **Ask or act** (`policy.ts`), see below.
 5. **Engine**: an LLM with the MCP tools (at most 8 steps), or the rules engine.
-6. **Finish**: if the cart changed, code calls `preview_order` and asks for the yes, whether or not the model remembered to.
+6. **Finish**: if the cart changed, code calls `preview_order` and asks for the yes, whether or not the model remembered to. An offer ends in a question too, and a bill that is still open is asked about again.
 
-The toolbox refuses `place_order` unless the user agreed in this message to the bill from the previous one. If the model claims an order that does not exist, a correction is added.
+The toolbox refuses `place_order` unless the user agreed in this message to the bill from the previous one, and refuses to fill the cart when the user only asked something. If the model claims an order that does not exist, a correction is added.
 
 ### Ask or act
 
 - **Act** when the message pins down anything searchable: a dish, cuisine, restaurant, price, time, spice level, people to feed, or "you choose". A wrong guess costs one more message, because nothing is ordered without a bill.
 - **Ask** when acting means guessing what "it" is: "make it two" with an empty cart or with two dishes in it, or "something nice" with nothing else to go on.
+- **Answer** when it is a question: "do you have biryani?", "how much is a dosa?". The cart stays as it is, and Genie offers what it found.
 - **Never ask twice in a row.** If the answer is still vague, pick something sensible and show the bill.
 - **When nothing fits**, say why and offer safe alternatives, but add none of them unasked.
 

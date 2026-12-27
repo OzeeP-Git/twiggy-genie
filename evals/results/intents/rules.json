@@ -1,7 +1,7 @@
 {
  "report": {
   "engine": "rules",
-  "date": "2026-12-26",
+  "date": "2026-12-27",
   "target": "local",
   "tasks": 40,
   "passed": 40,
@@ -10,8 +10,8 @@
   "avg_tool_calls_per_task": 5.2,
   "avg_turns_per_task": 2.6,
   "latency_ms_per_turn": {
-   "p50": 22,
-   "p95": 62
+   "p50": 16,
+   "p95": 45
   },
   "avg_tokens_per_task": 0,
   "avg_cost_usd_per_task": 0,
@@ -30,8 +30,8 @@
    "turns": 2,
    "tool_calls": 5,
    "latencies": [
-    132,
-    17
+    202,
+    26
    ],
    "cost": 0,
    "tokens": 0,
@@ -43,7 +43,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-ZAWQESNF is with Sweet Corner 85: ₹272, about 20 minutes. I will post updates here."
+     "genie": "Done! TWG-XS73CPVN is with Sweet Corner 85: ₹272, about 20 minutes. I will post updates here."
     }
    ]
   },
@@ -58,8 +58,8 @@
    "turns": 2,
    "tool_calls": 5,
    "latencies": [
-    280,
-    31
+    59,
+    17
    ],
    "cost": 0,
    "tokens": 0,
@@ -71,7 +71,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-274TUB3C is with Dosa Point 38: ₹270, about 31 minutes. I will post updates here."
+     "genie": "Done! TWG-EWRRCXJY is with Dosa Point 38: ₹270, about 31 minutes. I will post updates here."
     }
    ]
   },
@@ -86,8 +86,8 @@
    "turns": 3,
    "tool_calls": 5,
    "latencies": [
-    74,
-    25,
+    50,
+    26,
     15
    ],
    "cost": 0,
@@ -104,7 +104,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-N8KPEQB3 is with Biryani Cafe 72: ₹395, about 40 minutes. I will post updates here."
+     "genie": "Done! TWG-5JMYZ5JS is with Biryani Cafe 72: ₹395, about 40 minutes. I will post updates here."
     }
    ]
   },
@@ -119,9 +119,9 @@
    "turns": 3,
    "tool_calls": 5,
    "latencies": [
-    7,
-    49,
-    13
+    4,
+    47,
+    15
    ],
    "cost": 0,
    "tokens": 0,
@@ -137,7 +137,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-FB59VZ4G is with Dosa Cafe 21: ₹92, about 28 minutes. I will post updates here."
+     "genie": "Done! TWG-C6GNTQS3 is with Dosa Cafe 21: ₹92, about 28 minutes. I will post updates here."
     }
    ]
   },
@@ -152,10 +152,10 @@
    "turns": 4,
    "tool_calls": 6,
    "latencies": [
-    71,
-    20,
+    43,
+    21,
     10,
-    14
+    16
    ],
    "cost": 0,
    "tokens": 0,
@@ -175,7 +175,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-UA782BS9 is with Masala Kitchen 17: ₹2,280, about 24 minutes. I will post updates here."
+     "genie": "Done! TWG-XJA8NTGW is with Masala Kitchen 17: ₹2,280, about 24 minutes. I will post updates here."
     }
    ]
   },
@@ -190,9 +190,9 @@
    "turns": 3,
    "tool_calls": 7,
    "latencies": [
-    62,
-    46,
-    12
+    42,
+    44,
+    15
    ],
    "cost": 0,
    "tokens": 0,
@@ -208,7 +208,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-FM8FU5PW is with Dosa Junction 7: ₹148, about 25 minutes. I will post updates here."
+     "genie": "Done! TWG-MBW96R6U is with Dosa Junction 7: ₹148, about 25 minutes. I will post updates here."
     }
    ]
   },
@@ -223,8 +223,8 @@
    "turns": 2,
    "tool_calls": 5,
    "latencies": [
-    50,
-    15
+    44,
+    17
    ],
    "cost": 0,
    "tokens": 0,
@@ -236,7 +236,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-4NPBVR7Y is with Urban Junction 109: ₹92, about 21 minutes. I will post updates here."
+     "genie": "Done! TWG-VCKBWYTT is with Urban Junction 109: ₹92, about 21 minutes. I will post updates here."
     }
    ]
   },
@@ -251,8 +251,8 @@
    "turns": 2,
    "tool_calls": 5,
    "latencies": [
-    47,
-    17
+    46,
+    13
    ],
    "cost": 0,
    "tokens": 0,
@@ -264,7 +264,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-VEP9HX7Y is with Masala Cafe 68: ₹462, about 43 minutes. I will post updates here."
+     "genie": "Done! TWG-86XE9TRV is with Masala Cafe 68: ₹462, about 43 minutes. I will post updates here."
     }
    ]
   },
@@ -279,8 +279,8 @@
    "turns": 2,
    "tool_calls": 5,
    "latencies": [
-    43,
-    22
+    45,
+    13
    ],
    "cost": 0,
    "tokens": 0,
@@ -292,7 +292,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-PF9FCDG9 is with Tadka Express 33: ₹231, about 28 minutes. I will post updates here."
+     "genie": "Done! TWG-FXBJMVXD is with Tadka Express 33: ₹231, about 28 minutes. I will post updates here."
     }
    ]
   },
@@ -307,9 +307,9 @@
    "turns": 3,
    "tool_calls": 5,
    "latencies": [
-    43,
-    25,
-    20
+    35,
+    16,
+    12
    ],
    "cost": 0,
    "tokens": 0,
@@ -317,7 +317,7 @@
    "transcript": [
     {
      "user": "chinese food, I am allergic to soy",
-     "genie": "No one in Hyderabad has chinese on the menu. These are close and safe for you. Want one of them?"
+     "genie": "There is no Chinese kitchen in Hyderabad. These are close and safe for you. Want one of them?"
     },
     {
      "user": "the first one",
@@ -325,7 +325,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-77TUN6KG is with Tiffin Express 76: ₹343, about 22 minutes. I will post updates here."
+     "genie": "Done! TWG-CPV83AXY is with Tiffin Express 76: ₹343, about 22 minutes. I will post updates here."
     }
    ]
   },
@@ -341,8 +341,8 @@
    "tool_calls": 6,
    "latencies": [
     11,
-    62,
-    19
+    38,
+    12
    ],
    "cost": 0,
    "tokens": 0,
@@ -358,7 +358,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-B997PC8G is with Green Cafe 77: ₹228, about 30 minutes. I will post updates here."
+     "genie": "Done! TWG-A2BUWY57 is with Green Cafe 77: ₹228, about 30 minutes. I will post updates here."
     }
    ]
   },
@@ -373,9 +373,9 @@
    "turns": 3,
    "tool_calls": 5,
    "latencies": [
-    54,
-    32,
-    22
+    42,
+    17,
+    11
    ],
    "cost": 0,
    "tokens": 0,
@@ -391,7 +391,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-ZBYWP76H is with Urban Point 120: ₹184, about 28 minutes. I will post updates here."
+     "genie": "Done! TWG-JZ4UQ4VM is with Urban Point 120: ₹184, about 28 minutes. I will post updates here."
     }
    ]
   },
@@ -406,8 +406,8 @@
    "turns": 2,
    "tool_calls": 5,
    "latencies": [
-    59,
-    22
+    38,
+    14
    ],
    "cost": 0,
    "tokens": 0,
@@ -419,7 +419,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-M4SEH8HR is with Biryani Express 31: ₹124, about 33 minutes. I will post updates here."
+     "genie": "Done! TWG-9Y6X8DY7 is with Biryani Express 31: ₹124, about 33 minutes. I will post updates here."
     }
    ]
   },
@@ -434,8 +434,8 @@
    "turns": 2,
    "tool_calls": 5,
    "latencies": [
-    60,
-    35
+    36,
+    12
    ],
    "cost": 0,
    "tokens": 0,
@@ -447,7 +447,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-D97SAGNE is with Spice Point 50: ₹204, about 30 minutes. I will post updates here."
+     "genie": "Done! TWG-KNN7T3F5 is with Spice Point 50: ₹204, about 30 minutes. I will post updates here."
     }
    ]
   },
@@ -462,9 +462,9 @@
    "turns": 3,
    "tool_calls": 5,
    "latencies": [
-    57,
-    36,
-    14
+    39,
+    16,
+    13
    ],
    "cost": 0,
    "tokens": 0,
@@ -480,7 +480,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-P64FN9SY is with Dosa Cafe 21: ₹184, about 26 minutes. I will post updates here."
+     "genie": "Done! TWG-PCB4Y8Y7 is with Dosa Cafe 21: ₹184, about 26 minutes. I will post updates here."
     }
    ]
   },
@@ -495,8 +495,8 @@
    "turns": 2,
    "tool_calls": 5,
    "latencies": [
-    80,
-    14
+    34,
+    13
    ],
    "cost": 0,
    "tokens": 0,
@@ -508,7 +508,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-WK823ETH is with Tiffin Hub 10: ₹272, about 31 minutes. I will post updates here."
+     "genie": "Done! TWG-U5HYWB23 is with Tiffin Hub 10: ₹272, about 31 minutes. I will post updates here."
     }
    ]
   },
@@ -523,9 +523,9 @@
    "turns": 3,
    "tool_calls": 5,
    "latencies": [
-    45,
-    21,
-    16
+    28,
+    15,
+    13
    ],
    "cost": 0,
    "tokens": 0,
@@ -541,7 +541,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-G5PJCKWG is with Green Cafe 77: ₹143, about 30 minutes. I will post updates here."
+     "genie": "Done! TWG-ARXWKVC9 is with Green Cafe 77: ₹143, about 30 minutes. I will post updates here."
     }
    ]
   },
@@ -556,9 +556,9 @@
    "turns": 3,
    "tool_calls": 6,
    "latencies": [
-    14,
-    49,
-    13
+    6,
+    35,
+    11
    ],
    "cost": 0,
    "tokens": 0,
@@ -574,7 +574,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-Z84DJ6CD is with Urban Point 120: ₹368, about 28 minutes. I will post updates here."
+     "genie": "Done! TWG-KX674E7Q is with Urban Point 120: ₹368, about 28 minutes. I will post updates here."
     }
    ]
   },
@@ -589,9 +589,9 @@
    "turns": 3,
    "tool_calls": 5,
    "latencies": [
-    53,
-    17,
-    12
+    35,
+    15,
+    11
    ],
    "cost": 0,
    "tokens": 0,
@@ -607,7 +607,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-R4NAJW5X is with Royal Co 19: ₹286, about 40 minutes. I will post updates here."
+     "genie": "Done! TWG-BYPAADQ6 is with Royal Co 19: ₹286, about 40 minutes. I will post updates here."
     }
    ]
   },
@@ -622,9 +622,9 @@
    "turns": 3,
    "tool_calls": 5,
    "latencies": [
-    29,
-    19,
-    15
+    22,
+    17,
+    11
    ],
    "cost": 0,
    "tokens": 0,
@@ -632,7 +632,7 @@
    "transcript": [
     {
      "user": "a dessert under 150",
-     "genie": "No one in Mumbai has desserts on the menu. These are close and safe for you. Want one of them?"
+     "genie": "There is no Desserts kitchen in Mumbai. These are close and safe for you. Want one of them?"
     },
     {
      "user": "the first one",
@@ -640,7 +640,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-FB29F5K9 is with Spice Point 50: ₹136, about 32 minutes. I will post updates here."
+     "genie": "Done! TWG-MYJ67DVY is with Spice Point 50: ₹136, about 32 minutes. I will post updates here."
     }
    ]
   },
@@ -656,7 +656,7 @@
    "tool_calls": 5,
    "latencies": [
     39,
-    13
+    11
    ],
    "cost": 0,
    "tokens": 0,
@@ -668,7 +668,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-BPFBXW4J is with Dosa Cafe 21: ₹92, about 28 minutes. I will post updates here."
+     "genie": "Done! TWG-FDD5DBEF is with Dosa Cafe 21: ₹92, about 28 minutes. I will post updates here."
     }
    ]
   },
@@ -683,8 +683,8 @@
    "turns": 2,
    "tool_calls": 5,
    "latencies": [
-    37,
-    15
+    41,
+    12
    ],
    "cost": 0,
    "tokens": 0,
@@ -696,7 +696,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-MPWYACVQ is with Tiffin Express 76: ₹572, about 24 minutes. I will post updates here."
+     "genie": "Done! TWG-HZ6TQN6U is with Tiffin Express 76: ₹572, about 24 minutes. I will post updates here."
     }
    ]
   },
@@ -711,8 +711,8 @@
    "turns": 2,
    "tool_calls": 5,
    "latencies": [
-    45,
-    12
+    35,
+    11
    ],
    "cost": 0,
    "tokens": 0,
@@ -724,7 +724,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-G3BSVD6G is with Spice Express 89: ₹272, about 15 minutes. I will post updates here."
+     "genie": "Done! TWG-77HQ369Y is with Spice Express 89: ₹272, about 15 minutes. I will post updates here."
     }
    ]
   },
@@ -739,9 +739,9 @@
    "turns": 3,
    "tool_calls": 5,
    "latencies": [
-    36,
-    20,
-    13
+    30,
+    21,
+    12
    ],
    "cost": 0,
    "tokens": 0,
@@ -757,7 +757,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-8YE83QBF is with Tiffin Junction 90: ₹341, about 23 minutes. I will post updates here."
+     "genie": "Done! TWG-4DJQGXWT is with Tiffin Junction 90: ₹341, about 23 minutes. I will post updates here."
     }
    ]
   },
@@ -772,9 +772,9 @@
    "turns": 3,
    "tool_calls": 6,
    "latencies": [
-    9,
-    42,
-    13
+    8,
+    39,
+    11
    ],
    "cost": 0,
    "tokens": 0,
@@ -790,7 +790,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-SFRB3NAG is with Sweet Corner 85: ₹544, about 20 minutes. I will post updates here."
+     "genie": "Done! TWG-J8H5HJZ6 is with Sweet Corner 85: ₹544, about 20 minutes. I will post updates here."
     }
    ]
   },
@@ -805,8 +805,8 @@
    "turns": 3,
    "tool_calls": 5,
    "latencies": [
-    38,
-    18,
+    34,
+    17,
     11
    ],
    "cost": 0,
@@ -823,7 +823,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-PNW3JNGH is with Chaat Darbar 92: ₹286, about 44 minutes. I will post updates here."
+     "genie": "Done! TWG-VHW2Q3R8 is with Chaat Darbar 92: ₹286, about 44 minutes. I will post updates here."
     }
    ]
   },
@@ -838,8 +838,8 @@
    "turns": 2,
    "tool_calls": 5,
    "latencies": [
-    41,
-    17
+    32,
+    11
    ],
    "cost": 0,
    "tokens": 0,
@@ -851,7 +851,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-J4RMS7T2 is with Sweet Co 111: ₹126, about 39 minutes. I will post updates here."
+     "genie": "Done! TWG-CF94DHN6 is with Sweet Co 111: ₹126, about 39 minutes. I will post updates here."
     }
    ]
   },
@@ -859,67 +859,6 @@
    "id": 28,
    "city": "Hyderabad",
    "text": "a vegetarian dinner without dairy under 350",
-   "feasible": true,
-   "pass": true,
-   "failures": [],
-   "violations": [],
-   "turns": 2,
-   "tool_calls": 5,
-   "latencies": [
-    40,
-    11
-   ],
-   "cost": 0,
-   "tokens": 0,
-   "fallbacks": 0,
-   "transcript": [
-    {
-     "user": "a vegetarian dinner without dairy under 350",
-     "genie": "I picked Idli Sambar (Combo) from Tiffin Hub 10 (rated 4.7, about 31 min).\n\nTotal ₹272, about 31 minutes to City centre, Hyderabad. Shall I place it?"
-    },
-    {
-     "user": "yes",
-     "genie": "Done! TWG-853N43PF is with Tiffin Hub 10: ₹272, about 31 minutes. I will post updates here."
-    }
-   ]
-  },
-  {
-   "id": 29,
-   "city": "Pune",
-   "text": "chicken biryani for two",
-   "feasible": false,
-   "pass": true,
-   "failures": [],
-   "violations": [],
-   "turns": 3,
-   "tool_calls": 5,
-   "latencies": [
-    46,
-    15,
-    13
-   ],
-   "cost": 0,
-   "tokens": 0,
-   "fallbacks": 0,
-   "transcript": [
-    {
-     "user": "chicken biryani for two",
-     "genie": "No one in Pune has chicken biryani on the menu. These are close and safe for you. Want one of them?"
-    },
-    {
-     "user": "the first one",
-     "genie": "2 × Butter Chicken (Special) from Masala Kitchen 17, good choice.\n\n2 portions come to ₹572, about 34 minutes to City centre, Pune. Shall I place it?"
-    },
-    {
-     "user": "yes",
-     "genie": "Done! TWG-N7CRSGJS is with Masala Kitchen 17: ₹572, about 34 minutes. I will post updates here."
-    }
-   ]
-  },
-  {
-   "id": 30,
-   "city": "Chennai",
-   "text": "jain food, gluten free",
    "feasible": true,
    "pass": true,
    "failures": [],
@@ -935,12 +874,73 @@
    "fallbacks": 0,
    "transcript": [
     {
+     "user": "a vegetarian dinner without dairy under 350",
+     "genie": "I picked Idli Sambar (Combo) from Tiffin Hub 10 (rated 4.7, about 31 min).\n\nTotal ₹272, about 31 minutes to City centre, Hyderabad. Shall I place it?"
+    },
+    {
+     "user": "yes",
+     "genie": "Done! TWG-UQTBJZ75 is with Tiffin Hub 10: ₹272, about 31 minutes. I will post updates here."
+    }
+   ]
+  },
+  {
+   "id": 29,
+   "city": "Pune",
+   "text": "chicken biryani for two",
+   "feasible": false,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 5,
+   "latencies": [
+    38,
+    17,
+    12
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
+     "user": "chicken biryani for two",
+     "genie": "No one in Pune has chicken biryani on the menu. These are close and safe for you. Want one of them?"
+    },
+    {
+     "user": "the first one",
+     "genie": "2 × Butter Chicken (Special) from Masala Kitchen 17, good choice.\n\n2 portions come to ₹572, about 34 minutes to City centre, Pune. Shall I place it?"
+    },
+    {
+     "user": "yes",
+     "genie": "Done! TWG-QY444ZQU is with Masala Kitchen 17: ₹572, about 34 minutes. I will post updates here."
+    }
+   ]
+  },
+  {
+   "id": 30,
+   "city": "Chennai",
+   "text": "jain food, gluten free",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 2,
+   "tool_calls": 5,
+   "latencies": [
+    34,
+    12
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "fallbacks": 0,
+   "transcript": [
+    {
      "user": "jain food, gluten free",
      "genie": "I picked Medu Vada (Special) from Tiffin Junction 90 (rated 4.9, about 23 min).\n\nTotal ₹341, about 23 minutes to City centre, Chennai. Shall I place it?"
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-RZ8K6YYP is with Tiffin Junction 90: ₹341, about 23 minutes. I will post updates here."
+     "genie": "Done! TWG-QD6DRWHW is with Tiffin Junction 90: ₹341, about 23 minutes. I will post updates here."
     }
    ]
   },
@@ -955,8 +955,8 @@
    "turns": 3,
    "tool_calls": 5,
    "latencies": [
-    34,
-    19,
+    30,
+    16,
     12
    ],
    "cost": 0,
@@ -973,7 +973,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-59DURXJ6 is with Urban Junction 109: ₹92, about 21 minutes. I will post updates here."
+     "genie": "Done! TWG-9YWNYH35 is with Urban Junction 109: ₹92, about 21 minutes. I will post updates here."
     }
    ]
   },
@@ -988,9 +988,9 @@
    "turns": 3,
    "tool_calls": 6,
    "latencies": [
-    10,
-    42,
-    11
+    7,
+    34,
+    12
    ],
    "cost": 0,
    "tokens": 0,
@@ -1006,7 +1006,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-EQBXCZHM is with Spice Point 50: ₹408, about 30 minutes. I will post updates here."
+     "genie": "Done! TWG-W868ZFSC is with Spice Point 50: ₹408, about 30 minutes. I will post updates here."
     }
    ]
   },
@@ -1021,9 +1021,9 @@
    "turns": 3,
    "tool_calls": 5,
    "latencies": [
-    41,
-    17,
-    12
+    31,
+    15,
+    11
    ],
    "cost": 0,
    "tokens": 0,
@@ -1039,7 +1039,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-TZMQXCZE is with Sweet House 27: ₹277, about 27 minutes. I will post updates here."
+     "genie": "Done! TWG-BSCD7PUS is with Sweet House 27: ₹277, about 27 minutes. I will post updates here."
     }
    ]
   },
@@ -1054,9 +1054,9 @@
    "turns": 3,
    "tool_calls": 5,
    "latencies": [
-    35,
-    21,
-    13
+    25,
+    15,
+    10
    ],
    "cost": 0,
    "tokens": 0,
@@ -1064,7 +1064,7 @@
    "transcript": [
     {
      "user": "a dessert under 150",
-     "genie": "No one in Hyderabad has desserts on the menu. These are close and safe for you. Want one of them?"
+     "genie": "There is no Desserts kitchen in Hyderabad. These are close and safe for you. Want one of them?"
     },
     {
      "user": "the first one",
@@ -1072,7 +1072,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-D2RMAV63 is with Tiffin Hub 10: ₹272, about 31 minutes. I will post updates here."
+     "genie": "Done! TWG-GKZRJDRM is with Tiffin Hub 10: ₹272, about 31 minutes. I will post updates here."
     }
    ]
   },
@@ -1087,7 +1087,7 @@
    "turns": 2,
    "tool_calls": 5,
    "latencies": [
-    41,
+    33,
     12
    ],
    "cost": 0,
@@ -1100,7 +1100,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-X3F985Y2 is with Green Cafe 77: ₹143, about 30 minutes. I will post updates here."
+     "genie": "Done! TWG-MTGYBYHU is with Green Cafe 77: ₹143, about 30 minutes. I will post updates here."
     }
    ]
   },
@@ -1115,8 +1115,8 @@
    "turns": 2,
    "tool_calls": 5,
    "latencies": [
-    38,
-    12
+    32,
+    11
    ],
    "cost": 0,
    "tokens": 0,
@@ -1128,7 +1128,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-F59HSJH5 is with Grill Darbar 108: ₹456, about 39 minutes. I will post updates here."
+     "genie": "Done! TWG-JGEPEGJR is with Grill Darbar 108: ₹456, about 39 minutes. I will post updates here."
     }
    ]
   },
@@ -1143,8 +1143,8 @@
    "turns": 2,
    "tool_calls": 5,
    "latencies": [
-    37,
-    13
+    35,
+    12
    ],
    "cost": 0,
    "tokens": 0,
@@ -1156,7 +1156,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-UAJ9YQAD is with Sweet Corner 85: ₹341, about 23 minutes. I will post updates here."
+     "genie": "Done! TWG-H8Z8V7GX is with Sweet Corner 85: ₹341, about 23 minutes. I will post updates here."
     }
    ]
   },
@@ -1171,9 +1171,9 @@
    "turns": 3,
    "tool_calls": 5,
    "latencies": [
-    34,
-    17,
-    13
+    28,
+    15,
+    12
    ],
    "cost": 0,
    "tokens": 0,
@@ -1189,7 +1189,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-QEP4BFSF is with Spice Point 50: ₹204, about 30 minutes. I will post updates here."
+     "genie": "Done! TWG-TKEVZUNX is with Spice Point 50: ₹204, about 30 minutes. I will post updates here."
     }
    ]
   },
@@ -1204,9 +1204,9 @@
    "turns": 3,
    "tool_calls": 6,
    "latencies": [
-    8,
-    38,
-    22
+    7,
+    33,
+    11
    ],
    "cost": 0,
    "tokens": 0,
@@ -1222,7 +1222,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-KR9252XV is with Dosa Cafe 21: ₹184, about 28 minutes. I will post updates here."
+     "genie": "Done! TWG-QMQ8AAGC is with Dosa Cafe 21: ₹184, about 28 minutes. I will post updates here."
     }
    ]
   },
@@ -1237,9 +1237,9 @@
    "turns": 3,
    "tool_calls": 5,
    "latencies": [
-    42,
-    22,
-    13
+    36,
+    15,
+    11
    ],
    "cost": 0,
    "tokens": 0,
@@ -1255,7 +1255,7 @@
     },
     {
      "user": "yes",
-     "genie": "Done! TWG-P3ZQANX4 is with Tiffin Hub 10: ₹409, about 31 minutes. I will post updates here."
+     "genie": "Done! TWG-GFC2RAGW is with Tiffin Hub 10: ₹409, about 31 minutes. I will post updates here."
     }
    ]
   }

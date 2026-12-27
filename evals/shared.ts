@@ -12,7 +12,7 @@ export const target = () => new URL(process.env.TWIGGY_URL!).hostname.replace('l
  * With --write the result goes to evals/results/<suite>/<engine>.json, with --write=name under that name.
  * The README table and the results page in the app are both made from these files.
  */
-export type Suite = 'intents' | 'conversations' | 'unseen' | 'fresh' | 'outside-agent';
+export type Suite = 'intents' | 'conversations' | 'unseen' | 'fresh' | 'edits' | 'outside-agent';
 export function save(suite: Suite, engine: string, result: object) {
   const wanted = flag('write');
   if (!wanted) return;
