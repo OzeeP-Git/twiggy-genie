@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { ModelMessage } from 'ai';
+import type { Asker } from '../services/allowance.ts';
 import type { Services } from '../services/index.ts';
-import { config } from '../config.ts';
 import type { McpRoute } from '../mcp/route.ts';
 import { allergenPlural } from '../domain/allergens.ts';
 import { AppError } from '../domain/errors.ts';
@@ -62,14 +62,6 @@ export class Genie {
     if (!rows.length) throw new AppError('RATE_LIMITED', 'I am still working on your last message.');
   }
 
-  /** Counts this turn against the shared daily allowance for the paid model. */
-  private async mayUseLlm() {
-    const [row] = await this.services.db.query<{ turns: number }>(
-      `insert into llm_usage (day, turns) values ((now() at time zone 'Asia/Kolkata')::date, 1) on conflict (day) do update set turns = llm_usage.turns + 1 returning turns`,
-    );
-    return row!.turns <= config.llmDailyTurns;
-  }
-
   async conversation(userId: string, fresh = false) {
     const [row] = fresh
       ? []
@@ -93,6 +85,8 @@ export class Genie {
 
   async turn(input: {
     userId: string;
+    /** Where the message comes from, and whether from a guest: both have a share of the paid model. */
+    from: Omit<Asker, 'userId'>;
     token: string;
     text: string;
     engine?: EngineName;
@@ -159,10 +153,12 @@ export class Genie {
           line(next.question);
           emit({ type: 'chips', chips: next.chips });
         } else if (next === 'code') await this.byCode(ctx, line);
-        else if (next === 'model' && !(await this.mayUseLlm())) {
+        const claim =
+          next === 'model' ? await this.services.allowance.claim({ userId: input.userId, ...input.from }) : null;
+        if (next === 'model' && !claim) {
           engine = 'rules';
           await this.byCode(ctx, line);
-        } else if (next === 'model') {
+        } else if (claim) {
           try {
             usage = await runLlm(
               ctx,
@@ -170,6 +166,8 @@ export class Genie {
               client,
               history.map((m): ModelMessage => ({ role: m.role, content: m.content })),
             );
+            // The answer is there already. Failing to note its cost must not take it away; the reserve then stays.
+            await claim.settle(usage.cost_usd).catch((e: Error) => console.error('model cost not noted:', e.message));
           } catch (error) {
             console.error('llm failed, using rules:', (error as Error).message);
             fell_back = true;

@@ -104,7 +104,7 @@ Most assistants see only the tool list, so each description says when to use a t
 2. **A plain yes** to the bill shown in the previous message places the order directly. No model is involved.
 3. **What code understands completely, code does**: "make it two", "remove the rice", "dinner for four, one is Jain", "does it have nuts?", "where is my order". At once, and for free. One unknown word or a second wish, as in "make it two and add a naan", and the model gets the whole message.
 4. **Ask or act** (`policy.ts`), see below.
-5. **Engine**: an LLM with the MCP tools (at most 8 steps), or the rules engine.
+5. **Engine**: an LLM with the MCP tools (at most 6 steps, 1,500 tokens each), or the rules engine.
 6. **Finish**: if the cart changed, code calls `preview_order` and asks for the yes, whether or not the model remembered to. An offer ends in a question too, and a bill that is still open is asked about again.
 
 The toolbox refuses `place_order` unless the user agreed in this message to the bill from the previous one, and refuses to fill the cart when the user only asked something. If the model claims an order that does not exist, a correction is added.
@@ -166,6 +166,7 @@ Vercel may run several instances that share no memory, so nothing important live
 - **Broken connections** are normal on a phone. Streams carry a sign of life every 3 seconds. When it stops, the app fetches the answer, because a turn is finished and saved whether or not anyone is still listening. A message that never arrived goes back into the text box.
 - **One turn at a time** per conversation is a claim on the database row, not a lock in memory.
 - **Setup** checks a schema version first and takes a database lock, so cold starts are quick and cannot collide. Schema changes only add, so the version still running keeps working during a deploy.
+- **The paid model** is rationed in the database, in `src/services/allowance.ts`. A turn first needs a place in the share of its person, its network address and all guests, then in the day's total of turns and dollars. That last step is one statement, so simultaneous turns cannot overshoot it. Each turn sets money aside before it starts and settles afterwards; one that dies keeps its reserve. Only people signed in to Twiggy can use the model: tokens are for `/mcp`, which never calls it.
 - **Clean-up** of expired tokens, old test users and activity runs once a day.
 - **Supabase** is reached through its transaction pooler with its certificate verified. Row-level security is on for every table with no policies, because Supabase would otherwise expose them through its public web API.
 

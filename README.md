@@ -38,7 +38,7 @@ curl -X POST https://twiggy-genie-one-peach.vercel.app/api/eval/token \
 # {"token":"twg_mcp_..."}
 ```
 
-Each call creates a new user with that profile. The token is the bearer token for `/mcp`, and works on the REST API too, for 7 days. `diet` is `veg`, `jain`, `eggetarian` or `nonveg`. People with an account create tokens in their profile.
+Each call creates a new user with that profile. The token is the bearer token for `/mcp`, and works on the REST API too, for 7 days. Only Genie's chat needs a signed-in session, because it costs money: with a token, add `"engine": "rules"`. `diet` is `veg`, `jain`, `eggetarian` or `nonveg`. People with an account create tokens in their profile.
 
 ## Connect an assistant
 
@@ -105,7 +105,7 @@ npm run evals:guardrails             # 15 traps played straight against /mcp
 npm run evals:outside-agent          # 20 orders through an agent that is not ours
 ```
 
-Add `--write` to save the results and update the table below, or `--only=half-price --repeat=10` to see whether one conversation passes every time. Set `TWIGGY_URL` to test a deployment. A full LLM run of the 40 intents costs about $0.05.
+Add `--write` to save the results and update the table below, or `--only=half-price --repeat=10` to see whether one conversation passes every time. Set `TWIGGY_URL` to test a deployment, whose daily limits then apply to you as well. A full LLM run of the 40 intents costs about $0.05.
 
 Every task gets a new user, a real chat over HTTP and a simulated person who answers. It passes only if the carts and orders in the database are right: the judge ([oracle.ts](evals/oracle.ts)) recomputes allergens, diet, city and opening status from the raw dataset and shares no code with the app.
 
@@ -198,7 +198,7 @@ For development, run `npm run dev` and `npm run dev:web` side by side and open h
 ## Tests
 
 ```bash
-npm test                 # 116 tests: rules, API, MCP, sign-in, Genie with a scripted model
+npm test                 # 120 tests: rules, API, MCP, sign-in, Genie with a scripted model
 npm run test:browser     # 21 tests in a real browser: ordering, broken connections, voice, group orders, connecting an app, the order card, accessibility
 ```
 
@@ -229,5 +229,5 @@ To try the exact Vercel output on your computer, set `DATABASE_URL` and run `npm
 - **Delivery time** = slowest dish in the cart + distance × 1.3 at 25 km/h, from the chosen area or the city centre.
 - **Over the usual budget** is allowed after the user is told. Over a limit stated in the chat is refused until they raise it.
 - **Unlabelled allergies** such as sesame are matched on dish names, and the preview tells the user to check with the restaurant.
-- **Spending guard**: after 500 model-backed chat turns in a day Genie switches to the rules engine, so a public link cannot run up a model bill. Change it with `LLM_DAILY_TURNS`.
+- **Spending guard**: a public link must not run up a model bill, nor let one visitor use up everybody's share. Per day the model answers at most 60 chat turns for one person, 150 from one network address, 400 for all guests and 500 in all, for at most $1.50. Beyond that Genie switches to the rules engine. One call of the model may write at most 1,500 tokens. The settings are in `.env.example`.
 - **Simulated time**: an order is delivered in 3 minutes. Change it with `SIM_STEP_SECONDS`.

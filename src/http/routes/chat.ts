@@ -33,15 +33,24 @@ export const chatEndpoints = (s: Services, genie: Genie) => [
     limit: { max: 40, seconds: 60, by: 'person', message: 'That is a lot of messages. Give me a minute.' },
     body: z.object({
       message: z.string().trim().min(1).max(1000),
-      engine: z.enum(['llm', 'rules']).optional().describe('rules answers without a language model'),
+      engine: z
+        .enum(['llm', 'rules'])
+        .optional()
+        .describe('rules answers without a language model, and is the only choice for tokens'),
     }),
     stream: true,
-    async run({ me, token, body, res }) {
+    async run({ me, caller, token, body, req, res }) {
+      const { message: text, engine } = body;
+      // Tokens are made for /mcp, handed to other programs, and free to get for tests. None of them may spend money here.
+      if (caller.kind !== 'session' && genie.llm && engine !== 'rules') {
+        const message = 'Genie answers people signed in to Twiggy. With a token, use /mcp, or send "engine": "rules".';
+        throw new AppError('FORBIDDEN', message);
+      }
+      const from = { address: req.ip ?? 'unknown', guest: me.kind === 'eval' };
       const send = openStream(res);
       try {
-        const { message: text, engine } = body;
         const emit = (event: { type: string }) => send(event.type, event);
-        send('done', await genie.turn({ userId: me.id, token, text, engine, emit }));
+        send('done', await genie.turn({ userId: me.id, from, token, text, engine, emit }));
       } catch (error) {
         const known = error instanceof AppError;
         if (!known) console.error('chat:', error);

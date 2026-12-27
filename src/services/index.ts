@@ -2,6 +2,7 @@ import type { Db } from '../db/index.ts';
 import { EventBus } from '../events.ts';
 import { OAuthService } from '../oauth/service.ts';
 import { ActivityService } from './activity.ts';
+import { AllowanceService } from './allowance.ts';
 import { AuthService } from './auth.ts';
 import { CartService } from './cart.ts';
 import { CatalogueService } from './catalogue.ts';
@@ -19,6 +20,7 @@ export function createServices(db: Db) {
   const catalogue = new CatalogueService(db);
   const carts = new CartService(db, auth, catalogue, bus);
   const orders = new OrderService(db, bus);
+  const limits = new LimitService(db);
   return {
     db,
     bus,
@@ -32,7 +34,8 @@ export function createServices(db: Db) {
     groups: new GroupService(db, auth, carts, catalogue),
     oauth: new OAuthService(db),
     activity: new ActivityService(db),
-    limits: new LimitService(db),
+    limits,
+    allowance: new AllowanceService(db, limits),
   };
 }
 export type Services = ReturnType<typeof createServices>;

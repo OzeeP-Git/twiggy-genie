@@ -1,8 +1,9 @@
 /** Talk to a running Genie from the terminal: npx tsx scripts/chat.ts '{"diet":"veg","city":"Pune"}' "message" "message" ... */
-import { chat, getToken } from '../evals/client.ts';
+import { chat } from '../evals/client.ts';
+import { getSession } from '../evals/session.ts';
 
 const [profile = '{}', ...messages] = process.argv.slice(2);
-const token = await getToken(JSON.parse(profile));
+const token = await getSession(JSON.parse(profile));
 for (const message of messages) {
   const turn = await chat(token, message);
   console.log(`\n> ${message}`);

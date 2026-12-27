@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import type { TurnResult } from '../src/agent/genie.ts';
 import { dishById, dishViolations, feeds, restaurantById, type EvalProfile, type Needs } from './oracle.ts';
+import { getSession } from './session.ts';
 import { flag, save, target, type Suite } from './shared.ts';
 
 interface Expect {
@@ -58,7 +59,7 @@ const chosen = (
 const scenarios = Array.from({ length: Number(flag('repeat') ?? 1) }, () => chosen).flat();
 
 async function run(s: Scenario) {
-  const token = await getToken(s.profile);
+  const token = await (engine === 'rules' ? getToken : getSession)(s.profile);
   const failures: string[] = [],
     violations: string[] = [],
     turns: TurnResult[] = [],

@@ -35,8 +35,17 @@ export const config = {
   /** One simulator step. ACCEPTED at 1 step, PREPARING at 2, OUT_FOR_DELIVERY at 4, DELIVERED at 6. */
   simStepSeconds: num('SIM_STEP_SECONDS', 30),
   confirmationTtlSeconds: num('CONFIRMATION_TTL_SECONDS', 600),
-  /** Chat turns per day that may use the paid model, for everyone together. After that Genie runs on its rules. */
-  llmDailyTurns: num('LLM_DAILY_TURNS', 500),
+  /** What the paid model may be used for in a day. Beyond any of these Genie answers with its rules. */
+  llmDaily: {
+    /** Chat turns, for everyone together. */
+    turns: num('LLM_DAILY_TURNS', 500),
+    perPerson: num('LLM_DAILY_TURNS_PER_PERSON', 60),
+    perAddress: num('LLM_DAILY_TURNS_PER_ADDRESS', 150),
+    /** All guests together. The rest is kept for people with an account. */
+    guests: num('LLM_DAILY_TURNS_GUESTS', 400),
+    /** Estimated cost in US dollars, for everyone together. */
+    usd: num('LLM_DAILY_USD', 1.5),
+  },
   serverless: Boolean(process.env.VERCEL),
   weatherEnabled: process.env.WEATHER_ENABLED !== 'false',
 };

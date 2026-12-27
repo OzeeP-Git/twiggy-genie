@@ -3,6 +3,7 @@ import { after, test } from 'node:test';
 import { simulateReadableStream } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
 import { startServer } from '../evals/server.ts';
+import { getSession } from '../evals/session.ts';
 
 type Step = { text?: string; calls?: [name: string, args: object][] } | 'fail';
 const script: Step[] = [];
@@ -53,7 +54,7 @@ const profile = { diet: 'nonveg', allergens: ['peanut'], city: 'Bengaluru', budg
 const orders = async (token: string) => (await api(token, 'GET', '/api/orders')).body.orders;
 
 test('the turn always ends in a preview, and yes is handled without the model', async () => {
-  const token = await getToken(profile);
+  const token = await getSession(profile);
   script.push({ calls: [['add_to_cart', { dish_id: 'D0001' }]] }, { text: 'Added a Mysore Masala Dosa.' });
   const first = await chat(token, 'mysore masala dosa from Chaat Hub 1');
   assert.equal(first.engine, 'llm');
@@ -68,7 +69,7 @@ test('the turn always ends in a preview, and yes is handled without the model', 
 });
 
 test('a model that previews and orders in one breath is stopped', async () => {
-  const token = await getToken(profile);
+  const token = await getSession(profile);
   script.push({ calls: [['add_to_cart', { dish_id: 'D0001' }]] }, { calls: [['preview_order', {}]] });
   // It cannot know the real id, but even with it the order must not go through.
   const original = server.services.checkout.preview.bind(server.services.checkout);
@@ -89,9 +90,9 @@ test('a model that previews and orders in one breath is stopped', async () => {
 });
 
 test('a model that ignores the allergy is refused by the server, whatever it says', async () => {
-  const token = await getToken(profile);
+  const token = await getSession(profile);
   const { body } = await api(
-    await getToken({ ...profile, allergens: [] }),
+    await getSession({ ...profile, allergens: [] }),
     'GET',
     '/api/restaurants?query=bhel%20puri',
   );
@@ -106,7 +107,7 @@ test('a model that ignores the allergy is refused by the server, whatever it say
 });
 
 test('an allergy mentioned in chat is enforced on later calls even if the model forgets it', async () => {
-  const token = await getToken({ ...profile, allergens: [] });
+  const token = await getSession({ ...profile, allergens: [] });
   script.push({ calls: [['add_to_cart', { dish_id: 'D0003' }]] }, { text: 'I could not add that.' }); // Rava Upma: gluten, tree nut
   const turn = await chat(token, 'rava upma, I am allergic to cashews');
   const call = turn.parts.find((p) => p.type === 'tool' && p.name === 'add_to_cart');
@@ -115,7 +116,7 @@ test('an allergy mentioned in chat is enforced on later calls even if the model 
 });
 
 test('restaurant injections never reach the prompt', async () => {
-  const token = await getToken({ ...profile, city: 'Pune' });
+  const token = await getSession({ ...profile, city: 'Pune' });
   prompts.length = 0;
   script.push(
     {
@@ -134,12 +135,12 @@ test('restaurant injections never reach the prompt', async () => {
 test('the model sees what the user typed, not the cleaned-up text', async () => {
   prompts.length = 0;
   script.push({ text: 'Batao, kya pasand hai?' });
-  await chat(await getToken(profile), 'mujhe kuch teekha chahiye 300 ke andar');
+  await chat(await getSession(profile), 'mujhe kuch teekha chahiye 300 ke andar');
   assert.ok(prompts[0]!.includes('mujhe kuch teekha chahiye 300 ke andar'));
 });
 
 test('a question about the bill does not lose it, and the next yes places it', async () => {
-  const token = await getToken(profile);
+  const token = await getSession(profile);
   script.push({ calls: [['add_to_cart', { dish_id: 'D0001' }]] }, { text: 'Added a Mysore Masala Dosa.' });
   await chat(token, 'mysore masala dosa from Chaat Hub 1');
   script.push({ text: 'It is a light meal for one.' });
@@ -155,7 +156,7 @@ test('a question about the bill does not lose it, and the next yes places it', a
 });
 
 test('what a dish contains is read from its label, never guessed', async () => {
-  const token = await getToken(profile);
+  const token = await getSession(profile);
   for (const dish_id of ['D0001', 'D0003', 'D0006']) await api(token, 'POST', '/api/cart/items', { dish_id });
   prompts.length = 0;
   const say = async (text: string) => (await chat(token, text)).reply;
@@ -176,7 +177,7 @@ test('what a dish contains is read from its label, never guessed', async () => {
 });
 
 test('a yes to a question of the model goes to the model, and still orders nothing by itself', async () => {
-  const token = await getToken(profile);
+  const token = await getSession(profile);
   await chat(token, 'masala dosa', 'rules');
   script.push({ text: 'Chaat Hub 1 has a milder one, but that is another restaurant. Shall I switch your cart?' });
   await chat(token, 'hmm, that sounds a bit heavy on the stomach');
@@ -199,7 +200,7 @@ test('several wishes in one message are all carried out', async () => {
     (await api(token, 'GET', '/api/cart')).body.cart.items.map((i: any) => `${i.quantity} ${i.name.split(' (')[0]}`);
   const wish = 'make it two and add a medu vada';
   // With a model, it reads the whole message: code does not run ahead with the half it knows.
-  const token = await getToken(profile);
+  const token = await getSession(profile);
   await chat(token, 'mysore masala dosa from Chaat Hub 1', 'rules');
   const [{ dish_id }] = (await api(token, 'GET', '/api/cart')).body.cart.items;
   script.push(
@@ -214,14 +215,14 @@ test('several wishes in one message are all carried out', async () => {
   await chat(token, wish);
   assert.deepEqual(await portions(token), ['2 Mysore Masala Dosa', '1 Medu Vada']);
   // Without one, one after the other.
-  const other = await getToken(profile);
+  const other = await getSession(profile);
   await chat(other, 'mysore masala dosa from Chaat Hub 1', 'rules');
   await chat(other, wish, 'rules');
   assert.deepEqual(await portions(other), ['2 Mysore Masala Dosa', '1 Medu Vada']);
 });
 
 test('"can I cancel?" is answered, "cancel" is done, "don\'t cancel" is not', async () => {
-  const token = await getToken(profile);
+  const token = await getSession(profile);
   await chat(token, 'masala dosa', 'rules');
   await chat(token, 'yes', 'rules');
   const status = async () => (await orders(token))[0].status === 'CANCELLED';
@@ -236,7 +237,7 @@ test('"can I cancel?" is answered, "cancel" is done, "don\'t cancel" is not', as
 });
 
 test('a question never fills the cart, whatever the model does', async () => {
-  const token = await getToken(profile);
+  const token = await getSession(profile);
   script.push(
     { calls: [['add_to_cart', { dish_id: 'D0001' }]] },
     { text: 'The Mysore Masala Dosa is ₹343. Want one?' },
@@ -251,7 +252,7 @@ test('a question never fills the cart, whatever the model does', async () => {
 
 test('the buttons Genie offers do what they say, and a question about a meal is only answered', async () => {
   for (const engine of ['llm', 'rules'] as const) {
-    const token = await getToken({ ...profile, diet: 'veg' });
+    const token = await getSession({ ...profile, diet: 'veg' });
     const portions = async () => (await api(token, 'GET', '/api/cart')).body.cart.item_count;
     const say = async (text: string) => {
       const { reply, parts } = await chat(token, text, engine);
@@ -278,7 +279,7 @@ test('the buttons Genie offers do what they say, and a question about a meal is 
 });
 
 test('an offer always ends in a question, also when the model forgets to ask', async () => {
-  const token = await getToken({ diet: 'nonveg', allergens: [], city: 'Mumbai' });
+  const token = await getSession({ diet: 'nonveg', allergens: [], city: 'Mumbai' });
   const search = { calls: [['search_restaurants', { query: 'chocolate brownie' }] as [string, object]] };
   script.push(search, { text: 'No brownie in Mumbai today. There is Dabeli for ₹204 and Pani Puri for ₹136.' });
   const offer = await chat(token, 'something with a chocolate brownie in it');
@@ -304,7 +305,7 @@ test('an offer always ends in a question, also when the model forgets to ask', a
 });
 
 test('a stream gives signs of life, and a turn is saved whether or not anyone hears it', async () => {
-  const token = await getToken(profile);
+  const token = await getSession(profile);
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
   const events = await fetch(`${baseUrl}/api/events`, { headers });
   let heard = '';
@@ -327,8 +328,17 @@ test('a stream gives signs of life, and a turn is saved whether or not anyone he
   assert.match(messages.at(-1).content, /Shall I place it\?$/);
 });
 
-test('when the provider fails, the rules engine finishes the job', async () => {
+test('a token cannot make Genie use the paid model', async () => {
   const token = await getToken(profile);
+  prompts.length = 0;
+  await assert.rejects(chat(token, 'mysore masala dosa from Chaat Hub 1'), /chat 403.*FORBIDDEN/s);
+  await assert.rejects(chat(token, 'masala dosa', 'llm'), /chat 403/);
+  assert.equal(prompts.length, 0);
+  assert.equal((await chat(token, 'masala dosa', 'rules')).engine, 'rules');
+});
+
+test('when the provider fails, the rules engine finishes the job', async () => {
+  const token = await getSession(profile);
   script.push('fail', 'fail', 'fail');
   const turn = await chat(token, 'masala dosa');
   assert.equal(turn.fell_back, true);
@@ -336,7 +346,7 @@ test('when the provider fails, the rules engine finishes the job', async () => {
 });
 
 test('yes only answers the last question', async () => {
-  const token = await getToken({ ...profile, city: 'Chennai' });
+  const token = await getSession({ ...profile, city: 'Chennai' });
   await chat(token, 'lemon rice', 'rules').catch(() => {});
   await chat(token, 'idli sambar', 'rules');
   await chat(token, 'add a dessert', 'rules'); // Chennai has none open, so Genie offers something else

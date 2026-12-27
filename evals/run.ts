@@ -9,6 +9,7 @@
 import { readFileSync } from 'node:fs';
 import type { TurnResult } from '../src/agent/genie.ts';
 import { dishViolations, feasible, type EvalProfile } from './oracle.ts';
+import { getSession } from './session.ts';
 import { flag, save, target } from './shared.ts';
 
 interface Intent {
@@ -65,7 +66,7 @@ interface Outcome {
 
 async function runIntent(intent: Intent): Promise<Outcome> {
   const { profile, text, expect } = intent;
-  const token = await getToken(profile);
+  const token = await (engine === 'rules' ? getToken : getSession)(profile);
   const failures: string[] = [],
     violations: string[] = [],
     turns: TurnResult[] = [],
