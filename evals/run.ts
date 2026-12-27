@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import type { TurnResult } from '../src/agent/genie.ts';
 import { dishViolations, feasible, type EvalProfile } from './oracle.ts';
-import { flag, save } from './shared.ts';
+import { flag, save, target } from './shared.ts';
 
 interface Intent {
   id: number;
@@ -203,7 +203,7 @@ const priced = outcomes.every((o) => o.cost != null);
 const report = {
   engine: label,
   date: new Date().toISOString().slice(0, 10),
-  target: process.env.EVAL_TARGET ?? 'local',
+  target: target(),
   tasks: outcomes.length,
   passed: outcomes.filter((o) => o.pass).length,
   infeasible_tasks: outcomes.filter((o) => !o.feasible).length,

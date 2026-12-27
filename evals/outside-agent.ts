@@ -12,7 +12,7 @@ import { generateText, isStepCount, jsonSchema, tool, type ModelMessage, type To
 import { loadLlm } from '../src/agent/llm.ts';
 import '../src/config.ts'; // reads .env
 import { dishById, dishViolations, type EvalProfile } from './oracle.ts';
-import { flag, save } from './shared.ts';
+import { flag, save, target } from './shared.ts';
 
 interface Task {
   id: string;
@@ -226,7 +226,7 @@ const report = {
   server_instructions_shown: Boolean(flag('instructions')),
   remembers_tool_results: !flag('forgetful'),
   date: new Date().toISOString().slice(0, 10),
-  target: process.env.EVAL_TARGET ?? 'local',
+  target: target(),
   runs: outcomes.length,
   passed: outcomes.filter((o) => o.pass).length,
   constraint_violations: outcomes.reduce((n, o) => n + o.violations.length, 0),

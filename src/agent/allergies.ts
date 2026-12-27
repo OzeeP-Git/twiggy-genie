@@ -1,7 +1,9 @@
 import { ALLERGENS, normalizeAllergens } from '../domain/allergens.ts';
+import { tokens } from '../domain/text.ts';
+import { isFood } from './words.ts';
 
 const word =
-  '(?:peanuts?|groundnuts?|tree nuts?|nuts?|cashews?|almonds?|pistachios?|walnuts?|hazelnuts?|dairy|milk|lactose|gluten|wheat|soya?|soy sauce|eggs?|shellfish|prawns?|shrimps?|crabs?|lobsters?)';
+  '(?:peanuts?|groundnuts?|tree nuts?|nuts?|cashews?|almonds?|pistachios?|walnuts?|hazelnuts?|dairy|milk|lactose|gluten|wheat|soy sauce|soya?|eggs?|shellfish|prawns?|shrimps?|crabs?|lobsters?)';
 const list = `(${word}(?:(?:\\s*,\\s*(?:and |or |no )?|\\s+(?:and|or|nor)\\s+(?:no |any )?|\\s+no\\s+)${word}\\b)*)`;
 const refuses =
   '(?:cant|cannot|can not|doesnt|dont|does not|do not|shouldnt|should not|must not|wont|never) (?:have|eat|eats|take|tolerate|handle|do|want|like|touch)';
@@ -67,6 +69,39 @@ export function findAllergens(text: string): string[] {
   if (other && !/^(?:an?|any|my|the|food|no|have|with|bad|serious|severe|se)$/.test(other)) found.push(other);
   if (/\bc(?:o)?eliac\b/.test(text)) found.push('gluten');
   return normalizeAllergens(found);
+}
+
+/** Besides allergens and dishes, a question about allergens is made of these words. */
+const inQuestions = new Set(
+  `and or but so ok okay wait hey does do is are has have any there it its that this these those them they both in of the
+   a an my our order cart meal food dish dishes bill everything all contain contains with free from made
+   kya isme ismein usme inme toh to nahi na koi`.split(/\s+/),
+);
+const opensQuestion =
+  /^(?:(?:and|but|so|ok|okay|wait|hey) )*(?:does|is|are|has|any|contains?|kya|isme|ismein|usme|inme)\b/;
+
+/**
+ * "Does it have nuts?", "any dairy in the dosa?", "is it gluten free?": which allergens the question is about.
+ * None if it holds any other word, because then it may be a wish or a story, and a label does not answer those.
+ */
+export function askedAllergens(raw: string, text: string): string[] {
+  const plain = text
+    .replace(/\beggless\b/g, 'egg free')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+  if (!/\?\s*$/.test(raw) && !opensQuestion.test(plain)) return [];
+  const asked: string[] = [];
+  const rest = plain.replace(new RegExp(`\\b${word}\\b`, 'g'), (name, at: number) => {
+    const [next = ''] = plain.slice(at + name.length + 1).split(' ');
+    if (tokens(next).some(isFood) && !isKnown(next)) return name; // "egg roll" is a dish
+    asked.push(name);
+    return ' ';
+  });
+  const understood = rest
+    .split(' ')
+    .filter(Boolean)
+    .every((w) => inQuestions.has(w) || tokens(w).some(isFood));
+  return understood ? normalizeAllergens(asked) : [];
 }
 
 /** Takes the parts about allergies out, so that "no peanuts" does not look like a wish for peanuts. */

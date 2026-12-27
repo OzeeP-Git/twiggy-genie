@@ -1,4 +1,5 @@
 import type { ToolAnnotations } from '@modelcontextprotocol/server';
+import { ALLERGENS } from '../domain/allergens.ts';
 import { AppError } from '../domain/errors.ts';
 import type { Scope } from '../services/auth.ts';
 import { streetAddress } from '../services/auth.ts';
@@ -28,6 +29,9 @@ interface ToolSpec {
 const read: ToolAnnotations = { readOnlyHint: true };
 const change: ToolAnnotations = { readOnlyHint: false, destructiveHint: false };
 
+/** Without this, a model asked "does it have nuts?" cannot tell a dish without nuts from one nobody checked. */
+const labels = `Kitchens label ${ALLERGENS.join(', ')}. If one of these is missing in a dish's allergens, the kitchen lists none in it. They label nothing else.`;
+
 /**
  * The tools, in the order a model reads them. No business rules here: every tool calls the same services as the web
  * app. Many apps show a model only these descriptions, so each one says when to use the tool and what to do next.
@@ -47,8 +51,7 @@ export const tools: Record<ToolName, ToolSpec> = {
   },
   get_menu: {
     title: 'Get a menu',
-    description:
-      'All dishes of one restaurant, for example to find its best rated or most expensive one. can_order is false, with the reasons, for dishes this user cannot have.',
+    description: `All dishes of one restaurant, for example to find its best rated or most expensive one. can_order is false, with the reasons, for dishes this user cannot have. ${labels}`,
     scope: 'read',
     hints: read,
     remindsOfBill: true,
@@ -105,7 +108,7 @@ export const tools: Record<ToolName, ToolSpec> = {
   },
   view_cart: {
     title: 'View the cart',
-    description: 'The cart with its total, delivery estimate and anything that stands in the way of ordering.',
+    description: `The cart with its total, delivery estimate and anything that stands in the way of ordering. ${labels}`,
     scope: 'read',
     hints: read,
     remindsOfBill: true,

@@ -1,6 +1,6 @@
 import { normalizeAllergens } from '../domain/allergens.ts';
 import { tokens } from '../domain/text.ts';
-import { findAllergens, withoutAllergens } from './allergies.ts';
+import { askedAllergens, findAllergens, withoutAllergens } from './allergies.ts';
 import { plainNumbers, readLimit } from './numbers.ts';
 import { readParty, type Party } from './people.ts';
 import {
@@ -74,6 +74,8 @@ export interface Understanding {
   min_spice: number | null;
   max_spice: number | null;
   exclude_allergens: string[];
+  /** "Does it have nuts?": what a question is about, if it is about allergens only. */
+  asks_allergens: string[];
   veg_only: boolean;
   jain: boolean;
   vegan: boolean;
@@ -126,7 +128,9 @@ export function understand(raw: string): Understanding {
       .replace(/[’']/g, '')
       .replace(/[\u0900-\u0965\u0970-\u097F]+/g, (w) => devanagari[w] ?? w),
   );
-  const hindi = hindiMarkers.test(raw.toLowerCase());
+  // "do masala dosa" and nothing else: "do" is the Hindi two.
+  const twoOf = /^do ([a-z ]+?)(?: please| pls)?$/.exec(lower)?.[1];
+  const hindi = hindiMarkers.test(raw.toLowerCase()) || (twoOf != null && tokens(twoOf).every(isFood));
   let text = lower;
   if (hindi) for (const [pattern, replacement] of hinglish) text = text.replace(pattern, replacement);
   text = text.replace(/\s+/g, ' ').trim();
@@ -171,6 +175,7 @@ export function understand(raw: string): Understanding {
   const party = readParty(text);
   // What one guest cannot eat is that guest's business. The rest of the message is about everyone.
   const forAll = party?.mixed ? party.rest : text;
+  const asks_allergens = askedAllergens(raw, text);
   const exclude_allergens = findAllergens(forAll);
   const vegan = /\bvegan\b/.test(forAll);
   const jain = /\bjain\b|\bno onions?\b[\w ,]*\bgarlic\b/.test(forAll);
@@ -269,7 +274,10 @@ export function understand(raw: string): Understanding {
     /\bwhat else\b|\bwhat (?:do|does) (?:they|it) (?:have|serve)\b|\b(?:the|their|full) menu\b/.test(text)
   )
     intent = 'menu';
-  else if (asksAbout.test(text) && !/\b(?:you|get|order|add|find|something|anything|want|there)\b/.test(text))
+  else if (
+    asks_allergens.length ||
+    (asksAbout.test(text) && !/\b(?:you|get|order|add|find|something|anything|want|there)\b/.test(text))
+  )
     intent = 'about';
   else if (pick) {
     intent = 'choose';
@@ -359,6 +367,7 @@ export function understand(raw: string): Understanding {
         ? 2
         : null,
     exclude_allergens: vegan ? [...new Set([...exclude_allergens, 'dairy', 'egg'])] : exclude_allergens,
+    asks_allergens,
     veg_only: vegan || (/\b(veg|vegetarian|veggie)\b/.test(forAll) && !/\bnon[- ]?veg/.test(forAll)),
     jain,
     vegan,

@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import type { TurnResult } from '../src/agent/genie.ts';
 import { dishById, dishViolations, feeds, restaurantById, type EvalProfile, type Needs } from './oracle.ts';
-import { flag, save, type Suite } from './shared.ts';
+import { flag, save, target, type Suite } from './shared.ts';
 
 interface Expect {
   preview?: boolean;
@@ -151,6 +151,7 @@ const latencies = outcomes.flatMap((o) => o.latencies).sort((a, b) => a - b);
 const report = {
   engine: label,
   date: new Date().toISOString().slice(0, 10),
+  target: target(),
   conversations: outcomes.length,
   passed: outcomes.filter((o) => o.pass).length,
   turns: latencies.length,

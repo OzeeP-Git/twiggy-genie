@@ -195,7 +195,7 @@ For development, run `npm run dev` and `npm run dev:web` side by side and open h
 ## Tests
 
 ```bash
-npm test                 # 101 tests: rules, API, MCP, sign-in, Genie with a scripted model
+npm test                 # 103 tests: rules, API, MCP, sign-in, Genie with a scripted model
 npm run test:browser     # 20 tests in a real browser: ordering, voice, group orders, connecting an app, the order card, accessibility
 ```
 

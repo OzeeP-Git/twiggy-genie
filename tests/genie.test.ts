@@ -142,12 +142,37 @@ test('a question about the bill does not lose it, and the next yes places it', a
   const token = await getToken(profile);
   script.push({ calls: [['add_to_cart', { dish_id: 'D0001' }]] }, { text: 'Added a Mysore Masala Dosa.' });
   await chat(token, 'mysore masala dosa from Chaat Hub 1');
-  script.push({ text: 'It has no dairy in it.' });
-  const answer = await chat(token, 'does it have dairy in it?');
-  assert.match(answer.reply, /no dairy in it\.\s+Shall I place the order\?$/);
+  script.push({ text: 'It is a light meal for one.' });
+  const answer = await chat(token, 'will that fill me up?');
+  assert.match(answer.reply, /meal for one\.\s+Shall I place the order\?$/);
+  prompts.length = 0;
+  const label = await chat(token, 'does it have dairy in it?');
+  assert.equal(label.reply, 'The kitchen lists no dairy in Mysore Masala Dosa.\n\nShall I place the order?');
+  assert.equal(prompts.length, 0); // a label needs no model
   assert.equal((await orders(token)).length, 0);
   await chat(token, 'great, go for it');
   assert.equal((await orders(token)).length, 1);
+});
+
+test('what a dish contains is read from its label, never guessed', async () => {
+  const token = await getToken(profile);
+  for (const dish_id of ['D0001', 'D0003', 'D0006']) await api(token, 'POST', '/api/cart/items', { dish_id });
+  prompts.length = 0;
+  const say = async (text: string) => (await chat(token, text)).reply;
+  assert.equal(await say('any nuts?'), 'Rava Upma contains tree nuts. The kitchen lists none in the rest.');
+  assert.equal(await say('does the upma have dairy or gluten?'), 'Rava Upma contains gluten.');
+  assert.equal(await say('kya isme gluten hai?'), 'Rava Upma mein gluten hai. Baaki mein nahi.');
+  assert.equal(
+    await say('is the dosa gluten free?'),
+    'The kitchen lists no gluten in Mysore Masala Dosa. I will keep it that way.',
+  );
+  assert.equal(prompts.length, 0);
+  // From the menu, not from the cart: the model may know which one they mean.
+  script.push({ text: 'The Lemon Rice has peanuts.' });
+  assert.match(await say('does the lemon rice have nuts?'), /Lemon Rice has peanuts/);
+  // What they asked for by asking "is it gluten free?" holds from now on.
+  const refused = await chat(token, 'add rava upma', 'rules');
+  assert.ok(!refused.parts.some((p) => p.type === 'preview'));
 });
 
 test('when the provider fails, the rules engine finishes the job', async () => {

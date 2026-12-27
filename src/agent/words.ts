@@ -43,6 +43,12 @@ export const devanagari: Record<string, string> = {
   लोगों: 'logon',
   लिए: 'liye',
   जैन: 'jain',
+  क्या: 'kya',
+  इसमें: 'isme',
+  इनमें: 'inme',
+  दूध: 'doodh',
+  अंडा: 'anda',
+  है: 'hai',
 };
 export const hinglish: [RegExp, string][] = [
   [/\b(\d+)\s*(?:rs|rupaye|rupees|rupay)?\s*(?:ke|se)\s*(?:andar|neeche|niche|kam)(?:\s*(?:mein|me))?\b/g, 'under $1'],

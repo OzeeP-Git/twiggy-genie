@@ -11,6 +11,7 @@ import { baseName } from '../services/search.ts';
 import { understand, type Intent, type Understanding } from './language.ts';
 import { clarify, type Question } from './policy.ts';
 import { runLlm, type LlmConfig, type Usage } from './llm.ts';
+import { meantBy } from './answers.ts';
 import { groupMeal, takePlan } from './group.ts';
 import { runRules } from './rules.ts';
 import { connectMcp, newState, Toolbox, type ChatState, type Emit, type Part } from './toolbox.ts';
@@ -150,8 +151,10 @@ export class Genie {
           !planned &&
           state.options.length > 0 &&
           (u.intent === 'choose' || (u.restaurant !== null && u.food.length > 0 && !u.exclude_allergens.length));
+        // "Does it have nuts?" is on the label. A dish that is not in the cart may be one the model talked about.
+        const onLabel = u.asks_allergens.length > 0 && meantBy(u, (await this.cartOf(box)).items).length > 0;
         // "Make it two", "remove the rice", "where is my order": code reads these exactly, at once and for free.
-        const exact = readable && EXACT.has(u.intent);
+        const exact = onLabel || (readable && EXACT.has(u.intent));
         // What the parser finds unclear ("dinner that won't burn my tongue") goes to the model if there is one,
         // and so does anything vague once there is a cart it may be about.
         const forModel =
@@ -425,7 +428,9 @@ function absorb(state: ChatState, u: Understanding) {
   if (u.max_eta != null) state.limits.max_eta = u.max_eta;
   if (u.intent === 'order' && u.min_spice != null) state.limits.min_spice = u.min_spice;
   if (u.intent === 'order' && u.max_spice != null) state.limits.max_spice = u.max_spice;
-  state.exclude_allergens = [...new Set([...state.exclude_allergens, ...u.exclude_allergens])];
+  // "Is it nut free?" is a question first. The answer decides whether it is also a wish.
+  if (!u.asks_allergens.length)
+    state.exclude_allergens = [...new Set([...state.exclude_allergens, ...u.exclude_allergens])];
   if (u.veg_only) state.veg_only = true;
   else if (/\bnon[- ]?veg\b|\bchicken\b|\bmutton\b|\bfish\b|\bprawn/.test(u.text)) state.veg_only = false;
 }

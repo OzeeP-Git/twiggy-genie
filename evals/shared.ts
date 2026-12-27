@@ -5,6 +5,9 @@ export const flag = (name: string) =>
   process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ??
   (process.argv.includes(`--${name}`) ? 'true' : undefined);
 
+/** Which server was tested: "local", or the host in TWIGGY_URL. */
+export const target = () => new URL(process.env.TWIGGY_URL!).hostname.replace('localhost', 'local');
+
 /**
  * With --write the result goes to evals/results/<suite>/<engine>.json, with --write=name under that name.
  * The README table and the results page in the app are both made from these files.

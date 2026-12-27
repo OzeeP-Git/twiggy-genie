@@ -125,6 +125,8 @@ test('limits, quantities and allergies are read from plain language', () => {
   const street = understand('something from street food');
   assert.deepEqual([street.restaurant, street.cuisine], [null, 'Street Food']);
   assert.equal(understand('do kar do').quantity, 2);
+  assert.equal(understand('do egg roll').quantity, 2);
+  assert.equal(understand('do biryani for four').quantity, 4);
 });
 
 test('an allergy is understood however it is said', () => {
@@ -152,6 +154,28 @@ test('an allergy is understood however it is said', () => {
   for (const [text, avoid] of said) assert.deepEqual(understand(text).exclude_allergens, avoid, text);
   assert.deepEqual(understand('nothing with eggs please, fried rice').food, ['fried', 'rice']);
   assert.ok(understand('no onion no garlic food').jain);
+});
+
+test('a question about allergens is told from a wish', () => {
+  const nuts = ['peanut', 'tree_nut'];
+  const asked: [string, string[]][] = [
+    ['does it have nuts?', nuts],
+    ['any nuts in that', nuts],
+    ['is it nut-free?', nuts],
+    ['is this eggless?', ['egg']],
+    ['is there soy sauce in the noodles?', ['soy']],
+    ['and does it contain any milk or eggs?', ['dairy', 'egg']],
+    ['does the egg roll have dairy', ['dairy']],
+    ['isme mungfali toh nahi hai?', ['peanut']],
+    ['क्या इसमें दूध है?', ['dairy']],
+    // Dishes to search for, wishes, and questions a label does not answer.
+    ['any egg biryani?', []],
+    ['do you have anything without nuts?', []],
+    ['is it peanut free? my son is allergic', []],
+    ['does the first one have nuts?', []],
+    ['is the paneer spicy?', []],
+  ];
+  for (const [text, allergens] of asked) assert.deepEqual(understand(text).asks_allergens, allergens, text);
 });
 
 test('questions, history and repeats are not new orders', () => {
