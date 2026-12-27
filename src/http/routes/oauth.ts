@@ -1,3 +1,4 @@
+import { logError } from '../../log.ts';
 import { urlencoded, type Express, type Request, type Response } from 'express';
 import { AppError } from '../../domain/errors.ts';
 import { OAuthError } from '../../oauth/service.ts';
@@ -53,7 +54,7 @@ export function mountOAuth(app: Express, s: Services) {
         } else if (error instanceof AppError && error.code === 'RATE_LIMITED') {
           res.status(429).json({ error: 'temporarily_unavailable', error_description: error.message });
         } else {
-          console.error('oauth:', error);
+          logError('oauth', error);
           res.status(500).json({ error: 'server_error' });
         }
       }

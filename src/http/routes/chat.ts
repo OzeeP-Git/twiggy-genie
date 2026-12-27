@@ -1,6 +1,8 @@
 import * as z from 'zod';
 import type { Genie } from '../../agent/genie.ts';
+import { config } from '../../config.ts';
 import { AppError } from '../../domain/errors.ts';
+import { logError } from '../../log.ts';
 import type { Services } from '../../services/index.ts';
 import { endpoint } from '../endpoint.ts';
 import { watchUser } from '../live.ts';
@@ -20,7 +22,6 @@ export const chatEndpoints = (s: Services, genie: Genie) => [
         messages: await genie.messages(conversation.id),
         // Genie is still working on the last message. The app asks when its connection broke halfway.
         busy: conversation.busy,
-        engine: genie.llm?.modelId ?? 'rules',
       };
     },
   }),
@@ -50,10 +51,11 @@ export const chatEndpoints = (s: Services, genie: Genie) => [
       const send = openStream(res);
       try {
         const emit = (event: { type: string }) => send(event.type, event);
-        send('done', await genie.turn({ userId: me.id, from, token, text, engine, emit }));
+        const { usage, ...turn } = await genie.turn({ userId: me.id, from, token, text, engine, emit });
+        send('done', config.showModel ? { ...turn, usage } : turn);
       } catch (error) {
         const known = error instanceof AppError;
-        if (!known) console.error('chat:', error);
+        if (!known) logError('chat', error);
         const vague = 'Something went wrong on my side. Your cart is safe. Try again.';
         send('error', { message: known ? error.message : vague });
       }

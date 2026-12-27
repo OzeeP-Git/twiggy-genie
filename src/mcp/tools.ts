@@ -5,6 +5,7 @@ import type { Scope } from '../services/auth.ts';
 import { streetAddress } from '../services/auth.ts';
 import type { Actor } from '../services/checkout.ts';
 import type { Services } from '../services/index.ts';
+import { logError } from '../log.ts';
 import type { ToolName } from './schemas.ts';
 
 /** Everything a tool may use: the services, and whose account it works on. */
@@ -182,6 +183,6 @@ export const tools: Record<ToolName, ToolSpec> = {
 /** An answer the model can read and act on. Anything unexpected is logged here and kept vague there. */
 export function describeError(name: string, error: unknown) {
   if (error instanceof AppError) return error.toJSON();
-  console.error(`mcp ${name}:`, error);
+  logError(`mcp ${name}`, error);
   return { code: 'INTERNAL', message: 'Something went wrong on our side. Try again.' };
 }

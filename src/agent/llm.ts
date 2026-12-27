@@ -14,6 +14,8 @@ export interface LlmConfig {
 }
 export interface Usage {
   input_tokens: number;
+  /** How many of them the provider had in its cache, at a tenth of the price. */
+  cached_tokens: number;
   output_tokens: number;
   cost_usd: number | null;
 }
@@ -213,6 +215,7 @@ export async function runLlm(
     output = usage.outputTokens ?? 0;
   return {
     input_tokens: input,
+    cached_tokens: usage.inputTokenDetails?.cacheReadTokens ?? 0,
     output_tokens: output,
     cost_usd: llm.price ? (input * llm.price.input + output * llm.price.output) / 1e6 : null,
   };

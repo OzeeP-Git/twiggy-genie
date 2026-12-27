@@ -1,5 +1,5 @@
 /** Raise this when the schema changes. Servers skip the setup when the database already has this version. */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /**
  * One idempotent schema for hosted Postgres (15+) and the embedded PGlite used locally and in tests.
@@ -169,6 +169,9 @@ create table if not exists llm_usage (
 );
 alter table llm_usage add column if not exists guest_turns integer not null default 0;
 alter table llm_usage add column if not exists cost_usd double precision not null default 0;
+alter table llm_usage add column if not exists input_tokens bigint not null default 0;
+alter table llm_usage add column if not exists cached_tokens bigint not null default 0;
+alter table llm_usage add column if not exists output_tokens bigint not null default 0;
 
 -- How much a person wants to be involved when an assistant other than Genie orders for them.
 alter table profiles add column if not exists approval text not null default 'chat' check (approval in ('chat', 'big', 'always'));

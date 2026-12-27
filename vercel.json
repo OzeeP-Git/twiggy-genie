@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "npm ci",
-  "buildCommand": "npm run build:vercel"
+  "installCommand": "env -u OPENAI_API_KEY npm ci --ignore-scripts",
+  "buildCommand": "env -u OPENAI_API_KEY npm run build:vercel"
 }

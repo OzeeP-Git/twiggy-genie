@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import type { z } from 'zod';
 import { config } from '../config.ts';
 import { AppError } from '../domain/errors.ts';
+import { logError } from '../log.ts';
 
 const SESSION_COOKIE = 'twiggy_session';
 
@@ -70,6 +71,6 @@ export function errorHandler(error: unknown, _req: Request, res: Response, next:
     const body = { code: 'INVALID_INPUT', message: 'The request could not be read.' };
     return void res.status(status).json({ error: body });
   }
-  console.error(error);
+  logError('request', error);
   res.status(500).json({ error: { code: 'INTERNAL', message: 'Something went wrong on our side. Try again.' } });
 }

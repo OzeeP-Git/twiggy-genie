@@ -1,3 +1,4 @@
+import { logError } from '../log.ts';
 import { randomBytes } from 'node:crypto';
 import { config } from '../config.ts';
 import type { Db } from '../db/index.ts';
@@ -160,7 +161,7 @@ export class OrderService {
       try {
         await this.advanceDue();
       } catch (error) {
-        console.error('simulator:', (error as Error).message);
+        logError('simulator', error);
       } finally {
         busy = false;
       }

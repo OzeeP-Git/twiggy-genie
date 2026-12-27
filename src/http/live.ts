@@ -1,3 +1,4 @@
+import { logError } from '../log.ts';
 import type { Services } from '../services/index.ts';
 
 const EVERY_MS = 1500;
@@ -63,7 +64,7 @@ export function watchUser(s: Services, userId: string, send: Send, end: () => vo
       else send('ready', {}); // the page loads its state now, so later differences are all it needs
       last = now;
     } catch (error) {
-      console.error('live updates:', (error as Error).message);
+      logError('live updates', error);
     } finally {
       running = false;
     }

@@ -46,6 +46,10 @@ export const config = {
     /** Estimated cost in US dollars, for everyone together. */
     usd: num('LLM_DAILY_USD', 1.5),
   },
+  /** Which model answers and what each turn costs. For our own evals; visitors have no use for it. */
+  showModel: process.env.SHOW_MODEL_DETAILS === 'true',
+  /** When set, only a request that carries it may start the daily clean-up. */
+  cronSecret: process.env.CRON_SECRET ?? '',
   serverless: Boolean(process.env.VERCEL),
   weatherEnabled: process.env.WEATHER_ENABLED !== 'false',
 };

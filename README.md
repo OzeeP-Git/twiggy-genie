@@ -198,7 +198,7 @@ For development, run `npm run dev` and `npm run dev:web` side by side and open h
 ## Tests
 
 ```bash
-npm test                 # 120 tests: rules, API, MCP, sign-in, Genie with a scripted model
+npm test                 # 125 tests: rules, API, MCP, sign-in, Genie with a scripted model
 npm run test:browser     # 21 tests in a real browser: ordering, broken connections, voice, group orders, connecting an app, the order card, accessibility
 ```
 
@@ -210,7 +210,7 @@ Both free plans are enough. [scripts/build-vercel.mjs](scripts/build-vercel.mjs)
 
 1. In Vercel, import this repository. The settings come from [vercel.json](vercel.json).
 2. In the project, open Storage, create a **Supabase** database in Washington (`us-east-1`) and connect it. For another region, change `regions` in the build script to match. This sets `POSTGRES_URL`.
-3. Under Settings, Environment Variables, add `OPENAI_API_KEY`.
+3. Under Settings, Environment Variables, add `OPENAI_API_KEY` and `CRON_SECRET` (any random text), both marked Sensitive and for Production only. Builds never see the key.
 4. Redeploy.
 
 Tables are created and filled on the first request. Check the result with:
@@ -230,4 +230,5 @@ To try the exact Vercel output on your computer, set `DATABASE_URL` and run `npm
 - **Over the usual budget** is allowed after the user is told. Over a limit stated in the chat is refused until they raise it.
 - **Unlabelled allergies** such as sesame are matched on dish names, and the preview tells the user to check with the restaurant.
 - **Spending guard**: a public link must not run up a model bill, nor let one visitor use up everybody's share. Per day the model answers at most 60 chat turns for one person, 150 from one network address, 400 for all guests and 500 in all, for at most $1.50. Beyond that Genie switches to the rules engine. One call of the model may write at most 1,500 tokens. The settings are in `.env.example`.
+- **Request limits**: `/mcp` answers 300 calls a minute for one person and 1,200 from one address. Test tokens are limited to 120 a minute and 1,500 a day per address.
 - **Simulated time**: an order is delivered in 3 minutes. Change it with `SIM_STEP_SECONDS`.

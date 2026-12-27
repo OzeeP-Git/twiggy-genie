@@ -1,4 +1,5 @@
 import { config } from '../config.ts';
+import type { Usage } from '../agent/llm.ts';
 import type { Db } from '../db/index.ts';
 import type { LimitService } from './limits.ts';
 
@@ -15,8 +16,8 @@ export interface Asker {
   guest: boolean;
 }
 export interface Claim {
-  /** Replaces what was set aside by what the turn cost. A turn that is never settled keeps its reserve. */
-  settle(costUsd: number | null): Promise<void>;
+  /** Replaces what was set aside by what the turn cost. An unknown cost, or a turn never settled, keeps its reserve. */
+  settle(costUsd: number | null, tokens?: Omit<Usage, 'cost_usd'>): Promise<void>;
 }
 
 /** Who may use the paid model, how often, and for how much money a day. Counted in the database, across instances. */
@@ -50,12 +51,17 @@ export class AllowanceService {
     );
     if (!row) return null;
     return {
-      settle: async (costUsd) => {
-        if (costUsd === null) return;
-        await this.db.query('update llm_usage set cost_usd = greatest(0, cost_usd + $2::float8) where day = $1::date', [
-          row.day,
-          costUsd * CACHE_WRITES - RESERVE_USD,
-        ]);
+      settle: async (costUsd, tokens) => {
+        const difference = costUsd === null ? 0 : costUsd * CACHE_WRITES - RESERVE_USD;
+        await this.db.query(
+          `update llm_usage set
+             cost_usd = greatest(0, cost_usd + $2::float8),
+             input_tokens = input_tokens + $3::bigint,
+             cached_tokens = cached_tokens + $4::bigint,
+             output_tokens = output_tokens + $5::bigint
+           where day = $1::date`,
+          [row.day, difference, tokens?.input_tokens ?? 0, tokens?.cached_tokens ?? 0, tokens?.output_tokens ?? 0],
+        );
       },
     };
   }

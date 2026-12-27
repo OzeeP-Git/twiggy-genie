@@ -6,6 +6,7 @@ export async function startServer(port: number, env: Record<string, string> = {}
   Object.assign(process.env, {
     PORT: String(port),
     WEATHER_ENABLED: 'false',
+    SHOW_MODEL_DETAILS: 'true',
     // Everybody here comes from one address. The dollar ceiling stays: it guards our own credit.
     LLM_DAILY_TURNS: '100000',
     LLM_DAILY_TURNS_PER_PERSON: '100000',

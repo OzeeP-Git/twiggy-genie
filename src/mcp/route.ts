@@ -21,6 +21,9 @@ const authInfo = (token: string, extra: AuthExtra) => ({
   extra,
 });
 const bearer = (header: string | null | undefined) => /^Bearer\s+(\S+)$/i.exec(header ?? '')?.[1];
+/** A busy assistant makes a few dozen calls a minute. Apps such as ChatGPT send many people from one address. */
+const CALLS = { seconds: 60, perPerson: 300, perAddress: 1200, refused: 120 };
+const TOO_MANY = 'Too many requests. Wait a minute.';
 const ACCEPT_BOTH = 'application/json, text/event-stream';
 
 export type McpRoute = ReturnType<typeof createMcpRoute>;
@@ -50,14 +53,29 @@ export function createMcpRoute(s: Services, originOf: (req: Request) => string) 
   const authenticate = async (req: Request, res: Response, next: NextFunction) => {
     const token = bearer(req.headers.authorization);
     const origin = originOf(req);
+    const address = req.ip ?? 'unknown';
+    const tooMany = (error: AppError) => {
+      res.status(429).set('Retry-After', String(error.details.retry_after_seconds));
+      res.json({ jsonrpc: '2.0', id: null, error: { code: -32002, message: TOO_MANY } });
+    };
     try {
       const caller = await s.auth.authenticate(token ?? '');
+      await Promise.all([
+        s.limits.hit('mcp by person', caller.user.id, CALLS.perPerson, CALLS.seconds, TOO_MANY),
+        s.limits.hit('mcp by address', address, CALLS.perAddress, CALLS.seconds, TOO_MANY),
+      ]);
       (req as unknown as { auth: unknown }).auth = authInfo(token!, { caller, origin, isGenie: false });
       next();
     } catch (error) {
       if (!(error instanceof AppError)) return next(error);
+      if (error.code === 'RATE_LIMITED') return tooMany(error);
       // Someone opened the address in a browser: show them how to connect.
       if (req.method === 'GET' && req.accepts(['json', 'html']) === 'html') return res.redirect(302, '/developers');
+      try {
+        await s.limits.hit('mcp refused', address, CALLS.refused, CALLS.seconds, TOO_MANY);
+      } catch (refusal) {
+        return refusal instanceof AppError ? tooMany(refusal) : next(refusal);
+      }
       const reason = token ? 'error="invalid_token", ' : '';
       res
         .status(401)

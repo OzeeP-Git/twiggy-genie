@@ -1,3 +1,4 @@
+import { logError } from '../log.ts';
 import { mkdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -31,7 +32,7 @@ async function connectPostgres(url: string): Promise<Db> {
     connectionTimeoutMillis: 3_000,
     keepAlive: true, // see acquire() for the retries
   });
-  pool.on('error', (error) => console.error('postgres pool:', error.message));
+  pool.on('error', (error) => logError('postgres pool', error));
   const use = async <T>(work: (client: import('pg').PoolClient) => Promise<T>): Promise<T> => {
     const client = await acquire<import('pg').PoolClient>(pool, { dropStale: config.serverless });
     try {

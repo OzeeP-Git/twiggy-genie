@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { ModelMessage } from 'ai';
 import type { Asker } from '../services/allowance.ts';
 import type { Services } from '../services/index.ts';
+import { logError } from '../log.ts';
 import type { McpRoute } from '../mcp/route.ts';
 import { allergenPlural } from '../domain/allergens.ts';
 import { AppError } from '../domain/errors.ts';
@@ -123,7 +124,7 @@ export class Genie {
       const box = new Toolbox(client, state, emit, u);
       const ctx: TurnContext = { u, box, emit, say, said: () => reply };
       let engine: EngineName = this.llm && input.engine !== 'rules' ? 'llm' : 'rules';
-      let usage: Usage = { input_tokens: 0, output_tokens: 0, cost_usd: 0 },
+      let usage: Usage = { input_tokens: 0, cached_tokens: 0, output_tokens: 0, cost_usd: 0 },
         fell_back = false,
         question: Question | null = null;
 
@@ -167,9 +168,9 @@ export class Genie {
               history.map((m): ModelMessage => ({ role: m.role, content: m.content })),
             );
             // The answer is there already. Failing to note its cost must not take it away; the reserve then stays.
-            await claim.settle(usage.cost_usd).catch((e: Error) => console.error('model cost not noted:', e.message));
+            await claim.settle(usage.cost_usd, usage).catch((e) => logError('model cost not noted', e));
           } catch (error) {
-            console.error('llm failed, using rules:', (error as Error).message);
+            logError('llm failed, using rules', error);
             fell_back = true;
             if (!box.dirty && !box.order) await this.byCode(ctx, line);
           }
