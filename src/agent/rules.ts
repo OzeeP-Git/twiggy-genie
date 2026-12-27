@@ -43,7 +43,20 @@ export async function runRules(ctx: TurnContext): Promise<void> {
       return say(
         'Tell me what to order, for example "something spicy under ₹300 in 30 minutes". I can change quantities, swap dishes, track or cancel an order. I always show you the order and wait for your yes.',
       );
+    case 'yes': {
+      // To no question we know of. An older bill must be shown again before a yes can count.
+      const cart = await loadCart(box);
+      if (cart.items.length) box.dirty = true;
+      else
+        say(
+          'There is nothing to confirm yet. What would you like to eat?',
+          'Abhi confirm karne ko kuch nahi hai. Kya khana hai?',
+        );
+      return;
+    }
     case 'no':
+      if (state.asked?.turn === state.turn - 1 && state.asked.kind !== 'clarify')
+        return say('Okay, everything stays as it is.', 'Theek hai, sab waise hi rahega.');
       if (state.pending) {
         state.pending = null;
         return say(
@@ -65,6 +78,12 @@ export async function runRules(ctx: TurnContext): Promise<void> {
       return say('Cart cleared. What would you like instead?', 'Cart khali kar diya. Ab kya mangwana hai?');
     }
     case 'track': {
+      const cart = state.pending?.turn === state.turn - 1 && /\bhow long\b/.test(u.text) ? await loadCart(box) : null;
+      if (cart?.items.length)
+        return say(
+          `About ${cart.eta_minutes} minutes from the moment you place it.`,
+          `Order karne ke lagbhag ${cart.eta_minutes} minute baad.`,
+        );
       const result = await box.call('track_order');
       if (!result.ok) return say(result.error.message);
       const o = result.data.order;
@@ -73,20 +92,10 @@ export async function runRules(ctx: TurnContext): Promise<void> {
         `${o.restaurant.name} ka order: ${o.status.toLowerCase().replace(/_/g, ' ')}.`,
       );
     }
-    case 'cancel_order': {
-      if (state.pending) {
-        state.pending = null;
-        return say('Okay, I will not place it. Your cart is saved.', 'Theek hai, order nahi kar raha. Cart saved hai.');
-      }
-      const latest = await box.call('track_order');
-      if (!latest.ok) return say(latest.error.message);
-      const result = await box.call('cancel_order', { order_id: latest.data.order.order_id });
-      return say(
-        result.ok
-          ? `Cancelled ${result.data.order.order_id} from ${result.data.order.restaurant.name}.`
-          : result.error.message,
-      );
-    }
+    case 'cancel_order':
+      return cancelOrder(ctx, true);
+    case 'may_cancel':
+      return cancelOrder(ctx, false);
     case 'usual':
       return orderUsual(ctx);
     case 'again':
@@ -124,6 +133,33 @@ export async function runRules(ctx: TurnContext): Promise<void> {
     default:
       return newOrder(ctx);
   }
+}
+
+/** "Cancel my order" does it. "Can I still cancel?" gets an answer and a question, because there is no way back. */
+export async function cancelOrder({ box, say, emit }: TurnContext, told: boolean) {
+  const { state } = box;
+  if (state.pending) {
+    state.pending = null;
+    return say('Okay, I will not place it. Your cart is saved.', 'Theek hai, order nahi kar raha. Cart saved hai.');
+  }
+  const latest = await box.call('track_order');
+  if (!latest.ok) return say(latest.error.message);
+  const { order_id, restaurant, cancellable, status } = latest.data.order as OrderView;
+  if (!told && cancellable) {
+    state.asked = { kind: 'cancel', turn: state.turn };
+    say(
+      `Yes, ${order_id} from ${restaurant.name} has not left the restaurant yet. Shall I cancel it?`,
+      `Haan, ${restaurant.name} ka order abhi nikla nahi hai. Cancel kar du?`,
+    );
+    return emit({ type: 'chips', chips: ['Yes, cancel it', 'No, keep it'] });
+  }
+  if (!cancellable) {
+    return say(
+      `${order_id} from ${restaurant.name} is ${status.toLowerCase().replace(/_/g, ' ')}, so it cannot be cancelled any more.`,
+    );
+  }
+  const result = await box.call('cancel_order', { order_id });
+  say(result.ok ? `Cancelled ${order_id} from ${restaurant.name}.` : result.error.message);
 }
 
 async function orderUsual({ u, box, say, emit, said }: TurnContext) {
@@ -206,7 +242,7 @@ async function severalDishes({ u, box, say }: TurnContext): Promise<boolean> {
 
 async function newOrder(ctx: TurnContext) {
   const { u, box, say, emit } = ctx;
-  if (!u.restaurant && (await severalDishes(ctx))) return;
+  if (!u.restaurant && !u.asksOnly && (await severalDishes(ctx))) return;
   const state = box.state;
   const quantity = u.quantity ?? state.quantity ?? 1;
 
@@ -218,7 +254,7 @@ async function newOrder(ctx: TurnContext) {
       matchesAll(words, tokens(o.name)) &&
       (!u.restaurant || matchesAll(tokens(u.restaurant), tokens(o.restaurant_name))),
   );
-  if (named[0] && (named.length === 1 || u.restaurant)) {
+  if (!u.asksOnly && named[0] && (named.length === 1 || u.restaurant)) {
     state.quantity = quantity;
     return takeOption(ctx, named.find((o) => tokens(o.name).length === words.length) ?? named[0]);
   }
@@ -229,7 +265,7 @@ async function newOrder(ctx: TurnContext) {
   const dish = u.food.length ? u.food : u.unknown;
   const thing = dish.join(' ') || u.cuisine || u.restaurant || 'that';
 
-  if (cart.items.length && !u.restaurant && !startOver && (dish.length || u.cuisine)) {
+  if (cart.items.length && !u.asksOnly && !u.restaurant && !startOver && (dish.length || u.cuisine)) {
     const menu = await box.call('get_menu', { restaurant_id: cart.restaurant!.restaurant_id });
     const match =
       menu.ok &&
@@ -255,7 +291,7 @@ async function newOrder(ctx: TurnContext) {
     max_eta_minutes: state.limits.max_eta,
     min_spice: state.limits.min_spice,
     max_spice: state.limits.max_spice,
-    sort_by: u.cheap ? 'price' : u.compare === 'faster' ? 'eta' : undefined,
+    sort_by: u.rank ?? (u.compare === 'faster' ? 'eta' : undefined),
     limit: 20,
     dishes_per_restaurant: u.restaurant ? 25 : 4,
   };
@@ -294,10 +330,21 @@ async function newOrder(ctx: TurnContext) {
     state.picked = null;
     state.quantity = quantity;
     say(
-      `${explainNothing(found, thing, limit)}${alternatives.length ? ` ${closest(found, alternatives)}` : ' Want to try something else?'}`,
+      `${explainNothing(found, thing, limit, dish.length ? null : u.cuisine)}${alternatives.length ? ` ${closest(found, alternatives)}` : ' Want to try something else?'}`,
     );
     if (alternatives.length) emit({ type: 'options', options: alternatives });
     return;
+  }
+
+  if (u.asksOnly) {
+    Object.assign(state, { options: distinct(options, 3), picked: null, quantity });
+    const best = state.options.map((o) => `${o.name} from ${o.restaurant_name} for ${rupees(o.price)}`).join(', ');
+    const many = state.options.length > 1;
+    say(
+      `The best I have for that: ${best}. ${many ? 'Would you like one of these?' : 'Would you like that?'}`,
+      `Sabse achha: ${best}. ${many ? 'Inme se kuch chahiye?' : 'Ye chalega?'}`,
+    );
+    return emit({ type: 'options', options: state.options });
   }
 
   // The server ranks by quality, distance, price and what this person liked before, usual budget first.
@@ -333,8 +380,9 @@ async function newOrder(ctx: TurnContext) {
   if (state.options.length) emit({ type: 'options', options: state.options });
 }
 
-function explainNothing(found: any, thing: string, limit: number | undefined): string {
+function explainNothing(found: any, thing: string, limit: number | undefined, cuisine: string | null): string {
   const { excluded, applied, matched_by } = found;
+  if (matched_by === 'none' && cuisine) return `There is no ${cuisine} kitchen in ${applied.city}.`;
   if (matched_by === 'none') return `No one in ${applied.city} has ${thing.toLowerCase()} on the menu.`;
   const reasons: string[] = [];
   if (excluded.allergen)

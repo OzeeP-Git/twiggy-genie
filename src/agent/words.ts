@@ -1,6 +1,28 @@
 import { tokens } from '../domain/text.ts';
 
-/** The vocabulary of Genie's language layer: English, Hinglish and common words in Devanagari. */
+/** The vocabulary of Genie's language layer: English, Hinglish, common words in Devanagari, and food emoji. */
+export const emoji: Record<string, string> = {
+  '🌶': 'spicy',
+  '🍕': 'pizza',
+  '🍔': 'burger',
+  '🍛': 'curry',
+  '🍚': 'rice',
+  '🍜': 'noodles',
+  '🍗': 'chicken',
+  '🍖': 'mutton',
+  '🐟': 'fish',
+  '🍤': 'prawn',
+  '🦐': 'prawn',
+  '🦀': 'crab',
+  '🥚': 'egg',
+  '🥜': 'peanut',
+  '🥛': 'milk',
+  '🥗': 'salad',
+  '🍫': 'chocolate',
+  '🍮': 'custard',
+  '🍰': 'dessert',
+  '🍨': 'dessert',
+};
 export const devanagari: Record<string, string> = {
   मुझे: 'mujhe',
   कुछ: 'kuch',
@@ -50,6 +72,12 @@ export const devanagari: Record<string, string> = {
   अंडा: 'anda',
   है: 'hai',
 };
+export const foods = new Set(
+  tokens(
+    'biryani paneer dosa idli sambar vada upma chicken mutton prawn crab fish egg rice noodles manchurian chilli schezwan hakka kung pao gobi thali paratha dal makhani naan butter masala kadai chole bhature jeera rogan josh curry fry roll kathi pav bhaji bhel puri pani dabeli khichdi millet quinoa sprouts tikka bowl grilled brownie chocolate gulab jamun rasmalai custard fruit chikki lemon mysore chettinad rava medu dum hyderabadi pizza burger sushi momos momo pasta sandwich shawarma kebab icecream cake coffee tea chai juice coke soup samosa halwa lassi kheer jalebi fries taco ramen korma vindaloo tandoori peanut aloo fried starter',
+  ),
+);
+const dish = `(?:plates?|${[...foods].join('|')})`;
 export const hinglish: [RegExp, string][] = [
   [/\b(\d+)\s*(?:rs|rupaye|rupees|rupay)?\s*(?:ke|se)\s*(?:andar|neeche|niche|kam)(?:\s*(?:mein|me))?\b/g, 'under $1'],
   [/\b(\d+)\s*(?:min|minute|minutes)\s*(?:mein|me|ke andar)\b/g, 'in $1 minutes'],
@@ -60,6 +88,7 @@ export const hinglish: [RegExp, string][] = [
   [/\b(?:sasta|saste|sasti)\b/g, 'cheap'],
   [/\b(?:meetha|mithai)\b/g, 'dessert'],
   [/\bhalka\b/g, 'light'],
+  [/\b(?:accha|acha|achha|acchi|achi|badhiya)\b/g, 'good'],
   [/\b(?:mungfali|moongphali)\b/g, 'peanut'],
   [/\bdoodh\b/g, 'milk'],
   [/\b(?:anda|ande)\b/g, 'egg'],
@@ -68,6 +97,7 @@ export const hinglish: [RegExp, string][] = [
   [/\bbina\s+(\w+)(?:\s+(?:ke|ka|wala))?\b/g, 'without $1'],
   [/\b(\w+)\s+(?:se\s+)allergy(?:\s+hai)?\b/g, 'allergic to $1'],
   [/\b(\w+)\s+(?:ki|ke)\s+jagah\s+(.+?)(?:\s+(?:kar|daal|dal|laga|de)\s*(?:do|dijiye|dena))?$/g, 'swap $1 for $2'],
+  [/\b(?:cart khali kar|sab(?: kuch)? (?:hata|nikal))(?:o| (?:do|de|dijiye|dena))?\b/g, 'clear the cart'],
   [/\b(\w+)\s+(?:hata|nikal)\s*(?:do|dijiye|dena)?\b/g, 'remove $1'],
   [/\bek aur\b/g, 'one more'],
   [/\b(?:hamesha wala|wahi wala|roz wala)\b/g, 'my usual'],
@@ -75,6 +105,7 @@ export const hinglish: [RegExp, string][] = [
   [/\bkab (?:tak )?(?:aayega|ayega|milega)\b/g, 'where is my order'],
   [/\border cancel (?:kar|karo|kardo)\b(?: do)?/g, 'cancel my order'],
   [/\bcart (?:dikhao|dikha do)\b/g, 'show cart'],
+  [/\b(?:daal|laga|jod|(?<=\bbhi )dal) (?:do|de|dijiye|dena)\b/g, 'add'],
   [/\b(?:dikhao|dikha do|batao)\b/g, 'show'],
   [/\bbhook lagi(?: hai)?\b/g, 'i am hungry'],
   [/\b(?:kuch bhi|jo bhi)\b/g, 'anything'],
@@ -82,8 +113,15 @@ export const hinglish: [RegExp, string][] = [
   [/\bek\s+(?=(?:ko|dost|jain|veg|vegan|non)\b)/g, 'one '],
   [/\bdo\s+(?=(?:people|jain|veg|vegan|non)\b)/g, 'two '],
   [/\b(\w+) nahi (?:khata|khati|khate|kha sakta|kha sakti|kha sakte)\b/g, 'cant eat $1'],
-  [/\bdo\s+(?=(?:plates?|biryani|dosa|paneer|idli|vada|roll|thali|chicken|egg|masala|kar(?!o)\b)\w*)/g, '2 '],
-  [/\bek\s+(?=(?:plate|biryani|dosa|paneer|idli|thali|chicken|egg|masala))/g, '1 '],
+  // "do dosa" is two dosas, "bhej do dosa" asks to send one.
+  [
+    new RegExp(
+      `(?<!\\b(?:mangwa|manga|bhej|dila|de|kar|daal|dal|laga|jod|hata|nikal|bana|rakh|dikha)\\s+)\\bdo\\s+(?=${dish}|kar\\b)`,
+      'g',
+    ),
+    '2 ',
+  ],
+  [new RegExp(`\\bek\\s+(?=${dish})`, 'g'), '1 '],
   [/\bteen\s+(?=\w)/g, '3 '],
   [/\bchaar\s+(?=\w)/g, '4 '],
   [/\bpaanch\s+(?=\w)/g, '5 '],
@@ -95,7 +133,10 @@ export const hinglish: [RegExp, string][] = [
     'order',
   ],
   [/\bkhana\b/g, 'food'],
-  [/\b(?:mujhe|mereko|hume|humko|hum|kuch|koi|yaar|bhai|zara|hai|hain|mein|ka|ki|ke|ko|wala|wali|liye|aur)\b/g, ' '],
+  [
+    /\b(?:mujhe|mereko|hume|humko|hum|kuch|koi|yaar|bhai|bhi|zara|hai|hain|mein|ka|ki|ke|ko|wala|wali|liye|aur)\b/g,
+    ' ',
+  ],
 ];
 export const hindiMarkers =
   /[\u0900-\u097F]|\b(mujhe|kuch|chahiye|haan|nahi|teekha|tikha|mangwa|manga do|bhej do|bhook|karo|kar do|bina|jagah|hata do|sasta|andar|yaar|bhai|hai|dikhao|meetha|theek|wala|acha|accha|rehne do|khana|hain|hum|logon|liye|ek|chaar|paanch)\b/;
@@ -103,12 +144,12 @@ export const hindiMarkers =
 /** Every word of a plain yes is one of these, and at least one phrase below says the yes itself. */
 export const yesWords = new Set(
   `yes yeah yep yup ya yess y ok okay k sure confirm confirmed go ahead for proceed place order it do please haan han ha ji
-   haanji theek thik hai kar karo kardo pakka bilkul fine good perfect great sounds looks now that thats this the lets is a done
+   alright accha acha achha wahi yahi de dedo haanji theek thik hai kar karo kardo pakka bilkul fine good perfect great sounds looks now that thats this the lets is a done
    absolutely definitely correct right cool book bhai yaar im i am we are agree agreed certain works me course of exactly totally
    chalega chalo chal mangwa mangwao lo le bhej laga ship to`.split(/\s+/),
 );
 export const yesCore =
-  /\b(yes|yeah|yep|yup|ya|yess|ok|okay|sure|confirm|confirmed|go ahead|go for it|proceed|place it|place order|place the order|order it|do it|please do|haan|han|haanji|theek|thik|kar do|kardo|pakka|bilkul|chalega|chalo|mangwa (?:do|lo)|mangwao|bhej do|le lo|perfect|absolutely|definitely|agreed?|of course|works for me|sounds good|looks good|thats fine|fine|book it|ship it)\b/;
+  /\b(yes|yeah|yep|yup|ya|yess|ok|okay|alright|sure|confirm|confirmed|go ahead|go for it|proceed|place it|place order|place the order|order it|do it|please do|haan|han|haanji|theek|thik|kar do|kardo|pakka|bilkul|chalega|chalo|mangwa (?:do|lo)|mangwao|(?:wahi|yahi) (?:de|kar) do|bhej do|le lo|perfect|absolutely|definitely|agreed?|of course|works for me|sounds good|looks good|thats fine|fine|book it|ship it)\b/;
 export const thumb = /^(?:👍|👌|✅|💯)(?:[\u{1f3fb}-\u{1f3ff}]|\ufe0f|[\s!.])*$/u;
 export const noCore =
   /\b(no|nope|nah|not|dont|do not|never|stop|wait|hold on|cancel|nahi|mat|rehne do|later|instead|but|without|change|remove|add|swap)\b/;
@@ -137,11 +178,6 @@ export const num =
 export const toNumber = (s: string) =>
   /^\d+$/.test(s) ? Number(s) : (numberWords[s.replace(/^a | of$/g, '').trim()] ?? 1);
 
-export const foods = new Set(
-  tokens(
-    'biryani paneer dosa idli sambar vada upma chicken mutton prawn crab fish egg rice noodles manchurian chilli schezwan hakka kung pao gobi thali paratha dal makhani naan butter masala kadai chole bhature jeera rogan josh curry fry roll kathi pav bhaji bhel puri pani dabeli khichdi millet quinoa sprouts tikka bowl grilled brownie chocolate gulab jamun rasmalai custard fruit chikki lemon mysore chettinad rava medu dum hyderabadi pizza burger sushi momos momo pasta sandwich shawarma kebab icecream cake coffee tea chai juice coke soup samosa halwa lassi kheer jalebi fries taco ramen korma vindaloo tandoori peanut aloo fried starter',
-  ),
-);
 export const cuisines: [RegExp, string][] = [
   [/\bsouth indian\b/, 'South Indian'],
   [/\bnorth indian\b|\bpunjabi\b/, 'North Indian'],
@@ -167,5 +203,6 @@ export const filler = new Set(
  us were who whose likes table group gang bunch crowd feed serve folks everyone everybody else someone somebody adult pax
  brother sister mother father girlfriend boyfriend partner roommate flatmate cousin aunt uncle grandma grandpa child baby
  eggetarian eater eats meat keep total each head cost
+ idea suggest suggestion recommendation rated rating highest top expensive costly priciest costliest cheapest spiciest hottest fastest quickest soonest
  nahi think bite restaurant place kitchen again last time what whats how where when why who good here have has had`),
 );

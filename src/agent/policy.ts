@@ -59,7 +59,7 @@ export function clarify(u: Understanding, cart: CartBrief, askedLastTurn: boolea
     u.cuisine ||
     u.restaurant ||
     u.light ||
-    u.cheap ||
+    u.rank ||
     u.jain ||
     u.vegan ||
     u.compare ||
@@ -76,6 +76,12 @@ export function clarify(u: Understanding, cart: CartBrief, askedLastTurn: boolea
     chips: ['Something spicy', 'South Indian', 'Biryani', 'Something light', 'You choose'],
   };
 }
+
+/** "One more idli" when the cart has none: they want one, not more of something else. */
+export const wantsNew = (u: Understanding, cart: CartBrief) =>
+  (u.quantity ?? 1) > 0 &&
+  u.target.some(isFood) &&
+  !cart.items.some((i) => overlap(u.target.filter(isFood), tokens(i.name)) > 0);
 
 /** "the first one", "the last dish": by place in the cart. */
 export const lineAt = <T>(lines: T[], position: number | null): T | undefined =>

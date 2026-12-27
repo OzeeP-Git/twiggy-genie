@@ -8,31 +8,22 @@ import { AppError } from '../domain/errors.ts';
 import { matchesAll, overlap, tokens } from '../domain/text.ts';
 import type { CartView } from '../services/cart.ts';
 import { baseName } from '../services/search.ts';
-import { understand, type Intent, type Understanding } from './language.ts';
-import { clarify, type Question } from './policy.ts';
+import { commandsIn, understand, type Intent, type Understanding } from './language.ts';
+import { clarify, wantsNew, type Question } from './policy.ts';
 import { runLlm, type LlmConfig, type Usage } from './llm.ts';
 import { meantBy } from './answers.ts';
 import { groupMeal, takePlan } from './group.ts';
-import { runRules } from './rules.ts';
+import { cancelOrder, runRules } from './rules.ts';
 import { connectMcp, newState, Toolbox, type ChatState, type Emit, type Part } from './toolbox.ts';
 import { takeOption, type TurnContext } from './turn.ts';
 
 export type EngineName = 'llm' | 'rules';
-/** Requests with one possible meaning once every word in them is known. Everything else is worth a model's judgement. */
-const EXACT = new Set<Intent>([
-  'greet',
-  'quantity',
-  'more',
-  'remove',
-  'swap',
-  'refine',
-  'show_cart',
-  'clear',
-  'usual',
-  'again',
-  'track',
-  'cancel_order',
-]);
+/** Changes to what is in the cart. */
+const EDITS = new Set<Intent>(['quantity', 'more', 'swap', 'refine', 'remove']);
+const CLAIMS_ORDER =
+  /\b((?<!\b(?:no|any) )order (?:has been|is|was)? ?(?:placed|confirmed)|placed (?:your|the) order|(?:is|are) on (?:its|the|their) way|order (?:ho gaya|ho gayi|place ho gaya))\b/i;
+/** The text ends in a question. */
+const ASKS = /[?？؟]\s*$/;
 export interface TurnResult {
   reply: string;
   parts: Part[];
@@ -132,18 +123,24 @@ export class Genie {
       };
 
       client = await connectMcp(input.token, this.mcp.localFetch);
-      const box = new Toolbox(client, state, emit, u.looksAffirmative);
+      const box = new Toolbox(client, state, emit, u);
       const ctx: TurnContext = { u, box, emit, say, said: () => reply };
       let engine: EngineName = this.llm && input.engine !== 'rules' ? 'llm' : 'rules';
       let usage: Usage = { input_tokens: 0, output_tokens: 0, cost_usd: 0 },
         fell_back = false,
         question: Question | null = null;
 
-      const handled = u.plainYes ? await this.agree(ctx, line) : await this.newAllergy(ctx, line);
+      // Besides a plain yes: "yes, replace it" to a question of ours, "ok, get me one" to an offer. Neither answers a bill.
+      const asked = state.asked?.turn === state.turn - 1 && state.asked.kind !== 'clarify';
+      const loosely =
+        (asked && u.looksAffirmative && !u.food.length) ||
+        (engine === 'rules' && u.takesOffer && state.options.length > 0);
+      const agrees = u.plainYes || (loosely && state.pending?.turn !== state.turn - 1);
+      const handled = agrees ? await this.agree(ctx, line) : await this.newAllergy(ctx, line);
       if (!handled) {
         const resumed = await this.resume(ctx);
         // The server plans meals for a group. A model is only needed when part of the wish is unclear.
-        const readable = engine === 'rules' || !u.unclear.length;
+        const readable = engine === 'rules' || (!u.unclear.length && !u.several);
         const planned = !resumed && readable && (await groupMeal({ ...ctx, say: line }));
         // A numbered or named choice from the list just shown needs no model, and settles price questions: they saw the price.
         const chosen =
@@ -151,29 +148,18 @@ export class Genie {
           !planned &&
           state.options.length > 0 &&
           (u.intent === 'choose' || (u.restaurant !== null && u.food.length > 0 && !u.exclude_allergens.length));
-        // "Does it have nuts?" is on the label. A dish that is not in the cart may be one the model talked about.
-        const onLabel = u.asks_allergens.length > 0 && meantBy(u, (await this.cartOf(box)).items).length > 0;
-        // "Make it two", "remove the rice", "where is my order": code reads these exactly, at once and for free.
-        const exact = onLabel || (readable && EXACT.has(u.intent));
-        // What the parser finds unclear ("dinner that won't burn my tongue") goes to the model if there is one,
-        // and so does anything vague once there is a cart it may be about.
-        const forModel =
-          engine === 'llm' &&
-          u.intent === 'order' &&
-          (u.unclear.length > 0 || (await this.cartOf(box)).items.length > 0);
-        question = resumed || planned || chosen || forModel ? null : await this.ambiguous(ctx);
-        if (question) {
+        const next = planned ? 'done' : resumed || chosen ? 'code' : await this.route(ctx, engine, history);
+        if (typeof next === 'object') {
+          question = next;
           state.asked = { kind: 'clarify', turn: state.turn, original: u.text };
           if (u.quantity) state.quantity = u.quantity;
-          line(question.question);
-          emit({ type: 'chips', chips: question.chips });
-        } else if (planned) {
-          // nothing left to decide
-        } else if (engine === 'rules' || resumed || chosen || exact) await runRules({ ...ctx, say: line });
-        else if (!(await this.mayUseLlm())) {
+          line(next.question);
+          emit({ type: 'chips', chips: next.chips });
+        } else if (next === 'code') await this.byCode(ctx, line);
+        else if (next === 'model' && !(await this.mayUseLlm())) {
           engine = 'rules';
-          await runRules({ ...ctx, say: line });
-        } else {
+          await this.byCode(ctx, line);
+        } else if (next === 'model') {
           try {
             usage = await runLlm(
               ctx,
@@ -184,19 +170,13 @@ export class Genie {
           } catch (error) {
             console.error('llm failed, using rules:', (error as Error).message);
             fell_back = true;
-            if (!box.dirty && !box.order) await runRules({ ...ctx, say: line });
+            if (!box.dirty && !box.order) await this.byCode(ctx, line);
           }
+          // Saying so does not make it so. After a real order the words may be true, unless something new is in the cart.
+          const unordered = state.order_id === null || state.pending !== null || box.dirty;
+          if (!box.order && unordered && CLAIMS_ORDER.test(reply)) line('To be clear, this is not ordered yet.');
         }
         await this.finish(ctx, line);
-      }
-      if (
-        !box.order &&
-        /\b(order (?:has been|is|was)? ?(?:placed|confirmed)|placed (?:your|the) order|order (?:ho gaya|place ho gaya))\b/i.test(
-          reply,
-        ) &&
-        !u.intent.match(/track|cancel/)
-      ) {
-        line('To be clear, nothing has been ordered yet.');
       }
       if (!reply) line('Sorry, I did not get that. What would you like to eat?');
 
@@ -205,7 +185,7 @@ export class Genie {
         parts,
         engine: fell_back ? 'rules' : engine,
         fell_back,
-        asked_question: question !== null || (/\?\s*$/.test(reply) && !box.order),
+        asked_question: question !== null || (ASKS.test(reply) && !box.order),
         tool_calls: box.calls,
         latency_ms: Math.round(performance.now() - started),
         usage,
@@ -231,6 +211,55 @@ export class Genie {
     }
   }
 
+  /**
+   * Who answers? Code takes what it understands completely, at once and for free: "make it two", "remove the rice",
+   * "where is my order". The model takes everything else. Or nobody yet, and the user is asked what they mean.
+   */
+  private async route(
+    ctx: TurnContext,
+    engine: EngineName,
+    history: Record<string, any>[],
+  ): Promise<'code' | 'model' | Question> {
+    const { u, box } = ctx;
+    const inCart = async () => (await this.cartOf(box)).items;
+    if (u.intent === 'more' && wantsNew(u, { items: await inCart() })) u.intent = 'order';
+
+    if (engine === 'llm') {
+      // Several wishes at once, unknown words, or a yes to a question the model asked in its own words.
+      if (u.several || (u.intent === 'order' && u.unclear.length)) return 'model';
+      if (u.intent === 'yes' && ASKS.test(history.at(-1)?.content ?? '')) return 'model';
+      // "Get me one", "what is good there?": only the model has read the conversation this refers to.
+      if (u.intent === 'order' && (history.length || (await inCart()).length)) return 'model';
+      if (EDITS.has(u.intent) && box.state.options.length && !(await inCart()).length) return 'model';
+    }
+    const question = u.several ? null : await this.ambiguous(ctx);
+    if (question) return question;
+    // "Does it have nuts?" is on the label. A dish that is not in the cart may be one the model talked about.
+    const onLabel = u.asks_allergens.length > 0 && meantBy(u, await inCart()).length > 0;
+    return engine === 'rules' || u.exact || u.intent === 'yes' || onLabel ? 'code' : 'model';
+  }
+
+  /** The rules engine. Several commands in one message are carried out one after the other. */
+  private async byCode(ctx: TurnContext, say: TurnContext['say']) {
+    if (!ctx.u.several) return runRules({ ...ctx, say });
+    const { box, emit } = ctx;
+    for (const u of commandsIn(ctx.u)) {
+      if (u.intent === 'yes' || u.intent === 'no') continue; // the bill asks, and "keep the rice" asks for nothing
+      if (u.intent === 'more' && wantsNew(u, await this.cartOf(box))) u.intent = 'order';
+      if (u.intent === 'order' && !u.food.length && !u.cuisine) {
+        say(`I did not understand "${u.raw.trim()}".`);
+        continue;
+      }
+      const question = clarify(u, await this.cartOf(box), true);
+      if (question) {
+        box.state.asked = { kind: 'clarify', turn: box.state.turn, original: u.raw };
+        say(question.question);
+        return emit({ type: 'chips', chips: question.chips });
+      }
+      await runRules({ ...ctx, u, say });
+    }
+  }
+
   /** "Wait, my friend is allergic to dairy": not an order, but the cart has to be checked again before anything else. */
   private async newAllergy(ctx: TurnContext, say: TurnContext['say']): Promise<boolean> {
     const { u, box, emit } = ctx;
@@ -243,7 +272,7 @@ export class Genie {
       !u.jain &&
       !u.vegan &&
       !u.light &&
-      !u.cheap &&
+      !u.rank &&
       !u.meal &&
       u.max_total == null &&
       u.max_price == null &&
@@ -272,7 +301,7 @@ export class Genie {
     return true;
   }
 
-  /** The user said yes and nothing else. Work out to what, and do exactly that. */
+  /** The user said yes and nothing else. If code asked the question, do exactly what it was about. */
   private async agree(ctx: TurnContext, say: TurnContext['say']): Promise<boolean> {
     const { box, emit } = ctx;
     const state = box.state;
@@ -297,6 +326,9 @@ export class Genie {
     } else if (asked?.kind === 'plan' && state.group) {
       state.asked = null;
       await takePlan({ ...ctx, say }, 0);
+    } else if (asked?.kind === 'cancel') {
+      state.asked = null;
+      await cancelOrder({ ...ctx, say }, true);
     } else if (asked?.kind === 'raise_limit') {
       delete state.limits.max_total;
       state.asked = null;
@@ -305,15 +337,7 @@ export class Genie {
     else if (offered && state.options.length > 1) {
       say('Which one?', 'Kaunsa wala?');
       emit({ type: 'options', options: state.options });
-    } else {
-      const cart = await box.call('view_cart');
-      if (cart.ok && cart.data.cart.items.length) box.dirty = true;
-      else
-        say(
-          'There is nothing to confirm yet. What would you like to eat?',
-          'Abhi confirm karne ko kuch nahi hai. Kya khana hai?',
-        );
-    }
+    } else return false;
     await this.finish(ctx, say);
     return true;
   }
@@ -347,7 +371,7 @@ export class Genie {
     const asked = box.state.asked;
     if (asked?.kind !== 'clarify' || asked.turn !== box.state.turn - 1 || u.intent !== 'order') return false;
     const original = understand(asked.original);
-    if (!['quantity', 'more', 'swap', 'refine', 'remove'].includes(original.intent)) return false;
+    if (!EDITS.has(original.intent)) return false;
     const cart = await box.call('view_cart');
     if (!cart.ok || !cart.data.cart.items.some((i: { name: string }) => overlap(tokens(u.text), tokens(i.name)) > 0))
       return false;
@@ -363,8 +387,7 @@ export class Genie {
 
   private async ambiguous({ u, box }: TurnContext): Promise<Question | null> {
     const { asked, turn } = box.state;
-    const aboutCart = ['quantity', 'more', 'swap', 'refine', 'remove'].includes(u.intent);
-    const cart = aboutCart ? await this.cartOf(box) : { items: [] };
+    const cart = EDITS.has(u.intent) ? await this.cartOf(box) : { items: [] };
     return clarify(u, cart, asked?.kind === 'clarify' && asked.turn === turn - 1);
   }
 
@@ -373,9 +396,10 @@ export class Genie {
     if (box.order) return;
     if (!box.dirty) {
       const { pending, turn } = box.state;
-      const theyAsked = u.intent === 'about' || u.raw.includes('?');
-      if (pending?.turn === turn - 1 && theyAsked && !said().trimEnd().endsWith('?')) {
-        // They wanted to know something before answering. It is still the same bill, so the question stands.
+      // They wanted to know something first, or wanted more and there is none. One question at a time, though.
+      const sidestep = u.intent === 'about' || u.raw.includes('?') || box.searched;
+      if (pending?.turn === turn - 1 && sidestep && !said().includes('?')) {
+        // It is still the same bill, so its question stands.
         pending.turn = turn;
         say('Shall I place the order?', 'Order kar du?');
         emit({ type: 'chips', chips: ['Yes, place it', 'Not now'] });

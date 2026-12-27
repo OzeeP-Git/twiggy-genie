@@ -85,7 +85,7 @@ test('a model that previews and orders in one breath is stopped', async () => {
   const attempt = turn.parts.find((p) => p.type === 'tool' && p.name === 'place_order');
   assert.ok(attempt?.type === 'tool' && !attempt.ok && attempt.blocked_by === 'genie');
   assert.equal((await orders(token)).length, 0);
-  assert.match(turn.reply, /nothing has been ordered yet/);
+  assert.match(turn.reply, /this is not ordered yet/);
 });
 
 test('a model that ignores the allergy is refused by the server, whatever it says', async () => {
@@ -173,6 +173,134 @@ test('what a dish contains is read from its label, never guessed', async () => {
   // What they asked for by asking "is it gluten free?" holds from now on.
   const refused = await chat(token, 'add rava upma', 'rules');
   assert.ok(!refused.parts.some((p) => p.type === 'preview'));
+});
+
+test('a yes to a question of the model goes to the model, and still orders nothing by itself', async () => {
+  const token = await getToken(profile);
+  await chat(token, 'masala dosa', 'rules');
+  script.push({ text: 'Chaat Hub 1 has a milder one, but that is another restaurant. Shall I switch your cart?' });
+  await chat(token, 'hmm, that sounds a bit heavy on the stomach');
+  script.push({ calls: [['add_to_cart', { dish_id: 'D0001', replace_cart: true }]] }, { text: 'Switched.' });
+  const [line] = (await chat(token, 'perfect, order it')).parts.flatMap((p) =>
+    p.type === 'preview' ? p.preview.items : [],
+  );
+  assert.equal(line!.dish_id, 'D0001');
+  assert.equal((await orders(token)).length, 0);
+  // A yes out of the blue shows the bill again. No model is asked.
+  script.push({ text: 'You are welcome.' });
+  await chat(token, 'wow, that reminds me of my childhood in Mysuru');
+  prompts.length = 0;
+  assert.match((await chat(token, 'yes')).reply, /Mysore Masala Dosa from Chaat Hub 1.*Shall I place it\?$/s);
+  assert.equal(prompts.length, 0);
+});
+
+test('several wishes in one message are all carried out', async () => {
+  const portions = async (token: string) =>
+    (await api(token, 'GET', '/api/cart')).body.cart.items.map((i: any) => `${i.quantity} ${i.name.split(' (')[0]}`);
+  const wish = 'make it two and add a medu vada';
+  // With a model, it reads the whole message: code does not run ahead with the half it knows.
+  const token = await getToken(profile);
+  await chat(token, 'mysore masala dosa from Chaat Hub 1', 'rules');
+  const [{ dish_id }] = (await api(token, 'GET', '/api/cart')).body.cart.items;
+  script.push(
+    {
+      calls: [
+        ['update_cart_item', { dish_id, quantity: 2 }],
+        ['add_to_cart', { dish_id: 'D0006' }],
+      ],
+    },
+    { text: 'Two dosas and a medu vada.' },
+  );
+  await chat(token, wish);
+  assert.deepEqual(await portions(token), ['2 Mysore Masala Dosa', '1 Medu Vada']);
+  // Without one, one after the other.
+  const other = await getToken(profile);
+  await chat(other, 'mysore masala dosa from Chaat Hub 1', 'rules');
+  await chat(other, wish, 'rules');
+  assert.deepEqual(await portions(other), ['2 Mysore Masala Dosa', '1 Medu Vada']);
+});
+
+test('"can I cancel?" is answered, "cancel" is done, "don\'t cancel" is not', async () => {
+  const token = await getToken(profile);
+  await chat(token, 'masala dosa', 'rules');
+  await chat(token, 'yes', 'rules');
+  const status = async () => (await orders(token))[0].status === 'CANCELLED';
+  await chat(token, "please don't cancel my order", 'rules');
+  assert.equal(await status(), false);
+  prompts.length = 0;
+  assert.match((await chat(token, 'can I still cancel my order?')).reply, /Shall I cancel it\?$/);
+  assert.equal(await status(), false);
+  await chat(token, 'yes');
+  assert.equal(await status(), true);
+  assert.equal(prompts.length, 0);
+});
+
+test('a question never fills the cart, whatever the model does', async () => {
+  const token = await getToken(profile);
+  script.push(
+    { calls: [['add_to_cart', { dish_id: 'D0001' }]] },
+    { text: 'The Mysore Masala Dosa is ₹343. Want one?' },
+  );
+  const turn = await chat(token, 'how much is a mysore masala dosa?');
+  assert.ok(turn.parts.some((p) => p.type === 'tool' && p.name === 'add_to_cart' && p.blocked_by === 'genie'));
+  assert.equal((await api(token, 'GET', '/api/cart')).body.cart.items.length, 0);
+  // The answer to its own question goes to the model, which knows which one.
+  script.push({ calls: [['add_to_cart', { dish_id: 'D0001' }]] }, { text: 'Added.' });
+  assert.ok((await chat(token, 'ok get me one')).parts.some((p) => p.type === 'preview'));
+});
+
+test('the buttons Genie offers do what they say, and a question about a meal is only answered', async () => {
+  for (const engine of ['llm', 'rules'] as const) {
+    const token = await getToken({ ...profile, diet: 'veg' });
+    const portions = async () => (await api(token, 'GET', '/api/cart')).body.cart.item_count;
+    const say = async (text: string) => {
+      const { reply, parts } = await chat(token, text, engine);
+      return { reply, buttons: parts.flatMap((p) => (p.type === 'chips' ? p.chips : [])) };
+    };
+    prompts.length = 0;
+    const idea = await say('which dinner would you suggest for six people?');
+    assert.match(idea.reply, /^For 6 I would take .* Shall I put that in your cart\?$/s);
+    assert.equal(await portions(), 0);
+    await say(idea.buttons[0]!);
+    assert.equal(await portions(), 6);
+    // Dishes they chose themselves are only replaced when they say so.
+    await say('clear the cart');
+    await api(token, 'POST', '/api/cart/items', { dish_id: 'D0001' });
+    await say('New chat please');
+    const replace = await say('dinner for four, one of us is Jain');
+    assert.deepEqual(replace.buttons, ['Yes, replace it', 'No, keep my cart']);
+    await say(replace.buttons[1]!);
+    assert.equal(await portions(), 1);
+    await say('dinner for four, one of us is Jain');
+    await say(replace.buttons[0]!);
+    assert.equal(await portions(), 4);
+  }
+});
+
+test('an offer always ends in a question, also when the model forgets to ask', async () => {
+  const token = await getToken({ diet: 'nonveg', allergens: [], city: 'Mumbai' });
+  const search = { calls: [['search_restaurants', { query: 'chocolate brownie' }] as [string, object]] };
+  script.push(search, { text: 'No brownie in Mumbai today. There is Dabeli for ₹204 and Pani Puri for ₹136.' });
+  const offer = await chat(token, 'something with a chocolate brownie in it');
+  assert.match(offer.reply, /₹136\.\s+Would you like one of these\?$/);
+  assert.ok(offer.parts.some((p) => p.type === 'options' && p.options.length === 2));
+  assert.match((await chat(token, 'yes')).reply, /Which one\?/);
+  const [line] = (await chat(token, 'the second one')).parts.flatMap((p) =>
+    p.type === 'preview' ? p.preview.items : [],
+  );
+  assert.equal(line!.name.split(' (')[0], 'Pani Puri');
+  // It names nothing at all: the closest dishes are offered anyway.
+  script.push(search, { text: 'No brownie anywhere. Shall we try something else?' });
+  const bare = await chat(token, 'add something with a chocolate brownie');
+  assert.match(bare.reply, /The closest I have for you: .*₹\d+\. Would you like one of these\?$/s);
+  assert.ok(bare.parts.some((p) => p.type === 'options'));
+  // It looks around and changes nothing: the bill from before is still open.
+  await chat(token, 'the first one');
+  script.push({ calls: [['search_restaurants', { query: 'pav bhaji' }]] }, { text: 'Your cart is as it was.' });
+  assert.match((await chat(token, 'hmm, let me think about pav bhaji')).reply, /was\.\s+Shall I place the order\?$/);
+  // One question at a time.
+  script.push(search, { text: 'No brownie, sorry. Would you like Dabeli for ₹204?' });
+  assert.match((await chat(token, 'something with a chocolate brownie in it')).reply, /Dabeli for ₹204\?\s*$/);
 });
 
 test('when the provider fails, the rules engine finishes the job', async () => {

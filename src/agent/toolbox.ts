@@ -5,6 +5,7 @@ import type { CartView } from '../services/cart.ts';
 import type { DishView } from '../services/search.ts';
 import type { OrderView } from '../services/orders.ts';
 import type { MealPlan, PlanInput } from '../services/planner.ts';
+import type { Understanding } from './language.ts';
 
 export interface Preview {
   confirmation_id: string;
@@ -51,7 +52,7 @@ export interface ChatState {
   group: { input: PlanInput; plans: Pick<MealPlan, 'restaurant_id' | 'restaurant_name' | 'total'>[] } | null;
   asked:
     | { kind: 'clarify'; turn: number; original: string }
-    | { kind: 'raise_limit' | 'choose' | 'plan'; turn: number }
+    | { kind: 'raise_limit' | 'choose' | 'plan' | 'cancel'; turn: number }
     | { kind: 'replace'; dish_id: string; name: string; quantity: number; turn: number }
     | null;
   order_id: string | null;
@@ -112,8 +113,8 @@ export async function connectMcp(token: string, localFetch: Fetch) {
 
 /**
  * Wraps the MCP client with the checks that must not depend on a model's good behaviour:
- * the user's stated limits are merged into every call, and place_order is refused unless the user
- * agreed, in this message, to a preview they were shown in an earlier one.
+ * the user's stated limits are merged into every call, a mere question never fills the cart, and place_order is
+ * refused unless the user agreed, in this message, to a preview they were shown in an earlier one.
  */
 export class Toolbox {
   calls = 0;
@@ -122,15 +123,17 @@ export class Toolbox {
   order: OrderView | null = null;
   /** The cart changed and has not been previewed since. */
   dirty = false;
+  /** This turn looked for dishes. */
+  searched = false;
   readonly state: ChatState;
   private readonly client: Client;
   private readonly emit: Emit;
-  private readonly userAgreed: boolean;
-  constructor(client: Client, state: ChatState, emit: Emit, userAgreed: boolean) {
+  private readonly user: Pick<Understanding, 'looksAffirmative' | 'asksOnly'>;
+  constructor(client: Client, state: ChatState, emit: Emit, user: Toolbox['user']) {
     this.client = client;
     this.state = state;
     this.emit = emit;
-    this.userAgreed = userAgreed;
+    this.user = user;
   }
 
   private constrain(name: ToolName, args: Record<string, any>): Record<string, unknown> {
@@ -165,6 +168,12 @@ export class Toolbox {
   }
 
   private gate(name: ToolName, args: Record<string, unknown>): ToolError | null {
+    if (this.user.asksOnly && (name === 'add_to_cart' || args.add_best_to_cart))
+      return {
+        code: 'ONLY_A_QUESTION',
+        message:
+          'The user asked something and has not ordered. Answer, name up to three dishes with their prices, and offer to add one. Leave the cart as it is.',
+      };
     if (name !== 'place_order') return null;
     const { pending, turn } = this.state;
     if (!pending)
@@ -182,7 +191,7 @@ export class Toolbox {
         code: 'WAIT_FOR_USER',
         message: 'The user has not seen this preview yet. Stop and wait for their reply.',
       };
-    if (!this.userAgreed)
+    if (!this.user.looksAffirmative)
       return { code: 'NO_CLEAR_YES', message: 'The user has not clearly said yes in their latest message. Ask them.' };
     if (args.confirmation_id !== pending.id)
       return {
@@ -214,6 +223,7 @@ export class Toolbox {
         result = { ok: false, error };
       }
     }
+    this.searched ||= ['search_restaurants', 'get_menu', 'plan_group_meal'].includes(name);
     this.remember(name, args, result);
     this.emit({
       type: 'tool',

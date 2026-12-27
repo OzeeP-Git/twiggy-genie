@@ -5,7 +5,7 @@ import { dietAllows, parseDiet } from '../src/domain/diet.ts';
 import { deliveryPoint, distanceKm, parseArea, parseCity, travelMinutes } from '../src/domain/geo.ts';
 import { sanitizeUntrusted } from '../src/domain/sanitize.ts';
 import { matchesAll, tokens } from '../src/domain/text.ts';
-import { understand } from '../src/agent/language.ts';
+import { commandsIn, understand } from '../src/agent/language.ts';
 import { clarify } from '../src/agent/policy.ts';
 import { mealAt } from '../src/services/suggestions.ts';
 import { restaurants } from '../evals/oracle.ts';
@@ -80,6 +80,9 @@ test('only a real yes is a yes', () => {
     "yes, I'm sure",
     'sounds good to me',
     'chalega bhai',
+    'yeah why not',
+    'accha theek hai, wahi de do',
+    "alright, let's do it",
     '👍',
     '👍🏽',
   ])
@@ -93,6 +96,8 @@ test('only a real yes is a yes', () => {
     'teen kar do',
     'ok add a dosa',
     'yes and a brownie',
+    'why not the dosa?',
+    'why not swap it',
     'please',
     'not okay',
     '👎',
@@ -176,6 +181,74 @@ test('a question about allergens is told from a wish', () => {
     ['is the paneer spicy?', []],
   ];
   for (const [text, allergens] of asked) assert.deepEqual(understand(text).asks_allergens, allergens, text);
+});
+
+test('code acts only on one whole command, and never on its opposite', () => {
+  // "!" is for code, "*" holds several commands, and anything else goes to the model if there is one.
+  const read: [string, string][] = [
+    ['ok, make it two', 'quantity!'],
+    ['one less dosa', 'more!'],
+    ['please remove the rice', 'remove!'],
+    ['cancel the vada', 'remove!'],
+    ['no vadas', 'remove!'],
+    ['swap the paneer for something less spicy', 'swap!'],
+    ['change the paneer to something milder', 'swap!'],
+    ['remove everything', 'clear!'],
+    ['sab hata do', 'clear!'],
+    ['oh no, please cancel that order', 'cancel_order!'],
+    ['can I still cancel my order?', 'may_cancel!'],
+    ['make it two and add a medu vada', 'quantity*'],
+    ['take out the vada and the idli', 'remove*'],
+    ['same again, but make it two', 'again*'],
+    ['dosa do kar do aur ek medu vada bhi daal do', 'quantity*'],
+    ["please don't cancel my order", 'no'],
+    ["don't remove the vada, I like it", 'no'],
+    ['keep the vada', 'no'],
+    ['what happens if I cancel my order?', 'may_cancel'],
+    ['change my address to Indiranagar', 'swap'],
+    ['is it clear?', 'order'],
+    ['is my order confirmed?', 'track!'],
+    ['is my order vegetarian?', 'order'],
+    ['one more thing, a medu vada please', 'order'],
+    ['bhej do paneer tikka', 'order'],
+  ];
+  for (const [text, expected] of read) {
+    const u = understand(text);
+    assert.equal(u.intent + (u.exact ? '!' : u.several ? '*' : ''), expected, text);
+  }
+  const each = (text: string) =>
+    commandsIn(understand(text)).map((u) =>
+      [u.intent, u.quantity, ...(u.target.length ? u.target : u.food)].join(' ').replace('  ', ' '),
+    );
+  assert.deepEqual(each('make the dosa two and the vada three'), ['quantity 2 dosa', 'quantity 3 vada']);
+  assert.deepEqual(each('take out the vada and the idli and add a naan'), ['remove vada', 'remove idli', 'order naan']);
+});
+
+test('a question asks, a request orders', () => {
+  for (const text of [
+    'do you have biryani?',
+    'any ideas for dinner?',
+    'how much is a masala dosa?',
+    'which place has the best rating?',
+    'what is healthy?',
+  ])
+    assert.ok(understand(text).asksOnly, text);
+  for (const text of [
+    'can you get me a dosa?',
+    'what about something sweet?',
+    'could I have two vadas?',
+    'why not a dosa?',
+    'dosa?',
+  ])
+    assert.ok(!understand(text).asksOnly, text);
+  assert.equal(understand('which place has the best rating?').rank, 'restaurant_rating');
+  assert.equal(understand('the most expensive dish you have').rank, 'price_desc');
+});
+
+test('food emoji say what they show', () => {
+  assert.equal(understand('🌶️🌶️🌶️ please').min_spice, 3);
+  assert.deepEqual(understand('no 🥜 please').exclude_allergens, ['peanut']);
+  assert.deepEqual(understand('2 🍕').food, ['pizza']);
 });
 
 test('questions, history and repeats are not new orders', () => {

@@ -81,7 +81,7 @@ export async function groupMeal(ctx: TurnContext): Promise<boolean> {
   if (!input) return false;
 
   // Dishes they chose themselves are not thrown away without asking.
-  const ours = state.group !== null || !cart.items.length;
+  const ours = (state.group !== null || !cart.items.length) && !u.asksOnly;
   const flags = ours ? { add_best_to_cart: true, replace_cart: cart.items.length > 0 } : {};
   const before = cart.total;
   let result = await box.call('plan_group_meal', { ...input, ...flags });
@@ -104,10 +104,16 @@ export async function groupMeal(ctx: TurnContext): Promise<boolean> {
   }
   if (ours) return announce(ctx, best, people);
   state.asked = { kind: 'plan', turn: state.turn };
+  const instead = cart.restaurant
+    ? `Your cart still has dishes from ${cart.restaurant.name}. Shall I replace them with this?`
+    : 'Shall I put that in your cart?';
   say(
-    `For ${people} I would take ${dishes(best)} from ${best.restaurant_name}, ${rupees(best.total)} in all. Your cart still has dishes from ${cart.restaurant!.name}. Shall I replace them with this?`,
+    `For ${people} I would take ${dishes(best)} from ${best.restaurant_name}, ${rupees(best.total)} in all. ${instead}`,
   );
-  emit({ type: 'chips', chips: ['Yes, replace it', 'No, keep my cart'] });
+  emit({
+    type: 'chips',
+    chips: cart.restaurant ? ['Yes, replace it', 'No, keep my cart'] : ['Yes, please', 'No, thanks'],
+  });
   return true;
 }
 
