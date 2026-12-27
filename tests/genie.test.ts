@@ -47,7 +47,7 @@ const server = await startServer(
   {},
   { provider: 'mock', modelId: 'mock', model, price: { input: 1, output: 1 } },
 );
-const { api, chat, getToken } = await import('../evals/client.ts');
+const { api, baseUrl, chat, getToken } = await import('../evals/client.ts');
 after(() => server.stop());
 const profile = { diet: 'nonveg', allergens: ['peanut'], city: 'Bengaluru', budget: 1500 };
 const orders = async (token: string) => (await api(token, 'GET', '/api/orders')).body.orders;
@@ -301,6 +301,30 @@ test('an offer always ends in a question, also when the model forgets to ask', a
   // One question at a time.
   script.push(search, { text: 'No brownie, sorry. Would you like Dabeli for ₹204?' });
   assert.match((await chat(token, 'something with a chocolate brownie in it')).reply, /Dabeli for ₹204\?\s*$/);
+});
+
+test('a stream gives signs of life, and a turn is saved whether or not anyone hears it', async () => {
+  const token = await getToken(profile);
+  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+  const events = await fetch(`${baseUrl}/api/events`, { headers });
+  let heard = '';
+  for await (const piece of events.body!.pipeThrough(new TextDecoderStream())) {
+    heard += piece;
+    if (heard.includes('event: alive')) break; // after 3 seconds
+  }
+  assert.match(heard, /^event: ready/);
+
+  // Hangs up at the first sign of an answer.
+  const hangUp = new AbortController();
+  const body = JSON.stringify({ message: 'masala dosa', engine: 'rules' });
+  const turn = await fetch(`${baseUrl}/api/chat`, { method: 'POST', headers, body, signal: hangUp.signal });
+  await turn.body!.getReader().read();
+  hangUp.abort();
+  const saved = async () => (await api(token, 'GET', '/api/chat')).body;
+  for (let i = 0; i < 40 && !(await saved()).messages.length; i++) await new Promise((r) => setTimeout(r, 50));
+  const { messages, busy } = await saved();
+  assert.equal(busy, false);
+  assert.match(messages.at(-1).content, /Shall I place it\?$/);
 });
 
 test('when the provider fails, the rules engine finishes the job', async () => {

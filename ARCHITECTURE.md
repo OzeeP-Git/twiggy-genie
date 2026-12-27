@@ -163,6 +163,7 @@ Status is a function of time stored in the database (`next_status_at`). It is ad
 Vercel may run several instances that share no memory, so nothing important lives in memory:
 
 - **Live updates** (`src/http/live.ts`) compare a small fingerprint of the user's cart, orders and approvals in the database every 1.5 seconds. A friend's dish handled by another instance still arrives. The stream closes before Vercel's time limit and the browser reconnects with a full sync. Hidden tabs disconnect.
+- **Broken connections** are normal on a phone. Streams carry a sign of life every 3 seconds. When it stops, the app fetches the answer, because a turn is finished and saved whether or not anyone is still listening. A message that never arrived goes back into the text box.
 - **One turn at a time** per conversation is a claim on the database row, not a lock in memory.
 - **Setup** checks a schema version first and takes a database lock, so cold starts are quick and cannot collide. Schema changes only add, so the version still running keeps working during a deploy.
 - **Clean-up** of expired tokens, old test users and activity runs once a day.

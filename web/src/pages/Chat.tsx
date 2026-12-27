@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { api, messageOf, streamChat, type Cart, type Order, type Part, type ToolPart } from '../api.ts';
+import { api, messageOf, streamChat, type ApiError, type Cart, type Order, type Part, type ToolPart } from '../api.ts';
 import { Options, Plans } from '../parts/Choices.tsx';
 import { Food } from '../parts/food.tsx';
 import { Cautions, Slip } from '../parts/Slip.tsx';
@@ -48,6 +48,8 @@ export function Chat(props: {
   const [lang, setLang] = useState(() => remembered('lang', 'en-IN'));
   const [welcome, setWelcome] = useState<Welcome | null>(null);
   const silences = useRef(0);
+  /** Id of the last message the server has saved. Anything newer is an answer we have not shown yet. */
+  const newest = useRef(0);
   const thread = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const mic = useMicrophone(lang, {
@@ -65,17 +67,11 @@ export function Chat(props: {
   });
 
   useEffect(() => {
-    api('/api/chat').then(
-      (r) =>
-        setMessages(
-          r.messages.map((m: { id: number; role: Message['role']; content: string; parts: Part[] }) => ({
-            id: String(m.id),
-            role: m.role,
-            text: m.content,
-            parts: m.parts,
-            running: null,
-          })),
-        ),
+    loadChat().then(
+      (chat) => {
+        newest.current = chat.newest;
+        setMessages(chat.messages);
+      },
       (error) => {
         setMessages([]);
         setProblem(messageOf(error));
@@ -113,6 +109,7 @@ export function Chat(props: {
       if (spoken && handsFree) mic.start();
     };
     const speaker = canSpeak && (aloud || spoken) ? new Speaker(lang, listenAgain) : null;
+    let heard = '';
     setBusy(true);
     setProblem(null);
     setDraft('');
@@ -122,8 +119,9 @@ export function Chat(props: {
       { id, role: 'assistant', text: '', parts: [], running: '' },
     ]);
     try {
-      await streamChat(text, (e) => {
+      newest.current = await streamChat(text, (e) => {
         if (e.type === 'text') {
+          heard += e.delta;
           speaker?.add(e.delta);
           update((m) => ({ text: m.text + e.delta, running: null }));
         } else if (e.type === 'tool_start') update(() => ({ running: e.name }));
@@ -132,9 +130,35 @@ export function Chat(props: {
       });
       speaker?.end();
     } catch (error) {
-      setProblem(messageOf(error));
+      const cutOff = (error as ApiError).code === 'CUT_OFF';
+      if (cutOff) {
+        update(() => ({ running: '' }));
+        setProblem('The connection dropped. Getting the answer…');
+      }
+      const chat = cutOff ? await answerAfterAll(newest.current) : null;
+      if (chat) {
+        newest.current = chat.newest;
+        setMessages(chat.messages);
+        setProblem(null);
+        api('/api/cart').then(
+          (r) => props.onCart(r.cart),
+          () => {},
+        );
+        const { text: whole } = chat.messages.at(-1)!;
+        speaker?.add(whole.startsWith(heard) ? whole.slice(heard.length) : whole);
+        speaker?.end();
+        return;
+      }
       setHandsFree(false);
-      setMessages((all) => (all ?? []).filter((m) => m.id !== id || m.text || m.parts.length));
+      if (cutOff) {
+        // It never got there. Give the words back instead of losing them.
+        setProblem('The connection dropped before Genie heard you. Please send it again.');
+        setDraft((typed) => [text, typed].filter(Boolean).join(' '));
+        setMessages((all) => (all ?? []).filter((m) => m.id !== id && m.id !== `${id}-u`));
+      } else {
+        setProblem(messageOf(error));
+        setMessages((all) => (all ?? []).filter((m) => m.id !== id || m.text || m.parts.length));
+      }
     } finally {
       update(() => ({ running: null }));
       setBusy(false);
@@ -256,6 +280,37 @@ export function Chat(props: {
       </div>
     </main>
   );
+}
+
+interface Saved {
+  messages: Message[];
+  /** Id of the last message the server has saved. */
+  newest: number;
+  busy: boolean;
+}
+async function loadChat(): Promise<Saved> {
+  const { messages, busy } = await api<{
+    messages: { id: number; role: Message['role']; content: string; parts: Part[] }[];
+    busy: boolean;
+  }>('/api/chat');
+  return {
+    busy,
+    newest: Number(messages.at(-1)?.id ?? 0),
+    messages: messages.map((m) => ({ id: String(m.id), role: m.role, text: m.content, parts: m.parts, running: null })),
+  };
+}
+/** The connection broke, but the server finishes and saves the turn. Waits for that, or returns null if it never got there. */
+async function answerAfterAll(newest: number): Promise<Saved | null> {
+  let idle = 0;
+  for (const end = Date.now() + 60_000; Date.now() < end; await new Promise((done) => setTimeout(done, 1200))) {
+    const chat = await loadChat().catch(() => null);
+    if (!chat) continue; // still offline
+    if (chat.newest > newest) return chat;
+    // A message may be on its way in. Idle twice in a row means it is not.
+    idle = chat.busy ? 0 : idle + 1;
+    if (idle > 1) return null;
+  }
+  return null;
 }
 
 function Greeting(props: { name: string; welcome: Welcome | null; onPick: (text: string) => void }) {

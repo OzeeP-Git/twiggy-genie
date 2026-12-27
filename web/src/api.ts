@@ -162,30 +162,50 @@ export async function api<T = any>(
   return answer;
 }
 
-/** Posts a message and calls back for every event as it streams in. */
-export async function streamChat(message: string, onEvent: (e: ChatEvent) => void): Promise<void> {
-  const res = await fetch('/api/chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message }),
-  }).catch(() => null);
-  if (!res) throw new ApiError('OFFLINE', OFFLINE);
-  if (!res.ok || !res.body) throw refusal(await res.json().catch(() => ({})));
-  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = '';
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) return;
-    buffer += value;
-    const blocks = buffer.split('\n\n');
-    buffer = blocks.pop()!;
-    for (const block of blocks) {
-      const match = /^event: (\w+)\ndata: (.*)$/s.exec(block);
-      if (!match) continue;
-      const data = JSON.parse(match[2]!);
-      if (match[1] === 'error') throw new ApiError('CHAT', data.message);
-      if (match[1] !== 'done') onEvent(data);
+/** The server sends a sign of life every 3 seconds. After this long without one, nobody is there any more. */
+export const SILENT_MS = 9000;
+/** Waking up an idle server takes a few seconds. */
+const FIRST_ANSWER_MS = 20_000;
+
+/**
+ * Posts a message, calls back for every event as it streams in, and returns the id of the saved reply.
+ * Throws CUT_OFF when the connection breaks or goes quiet. The server finishes and saves the turn all the same.
+ */
+export async function streamChat(message: string, onEvent: (e: ChatEvent) => void): Promise<number> {
+  const quiet = new AbortController();
+  let timer = setTimeout(() => quiet.abort(), FIRST_ANSWER_MS);
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message }),
+      signal: quiet.signal,
+    });
+    if (!res.ok || !res.body) throw refusal(await res.json().catch(() => ({})));
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      clearTimeout(timer);
+      timer = setTimeout(() => quiet.abort(), SILENT_MS);
+      buffer += value;
+      const blocks = buffer.split('\n\n');
+      buffer = blocks.pop()!;
+      for (const block of blocks) {
+        const match = /^event: (\w+)\ndata: (.*)$/s.exec(block);
+        if (!match || match[1] === 'alive') continue;
+        const data = JSON.parse(match[2]!);
+        if (match[1] === 'error') throw new ApiError('CHAT', data.message);
+        if (match[1] === 'done') return data.message_id;
+        onEvent(data);
+      }
     }
+    throw new ApiError('CUT_OFF', OFFLINE);
+  } catch (error) {
+    throw error instanceof ApiError ? error : new ApiError('CUT_OFF', OFFLINE);
+  } finally {
+    clearTimeout(timer);
   }
 }
 

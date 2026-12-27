@@ -62,6 +62,45 @@ test('a saved chat with a card this version cannot draw still opens', async ({ p
   await expect(page.getByRole('group', { name: /^Bill from/ })).toBeVisible();
 });
 
+test('an answer survives a broken connection, and an unheard message is given back', async ({ page }) => {
+  await page.clock.install();
+  await enterAsGuest(page);
+  let network: 'fine' | 'breaks' | 'hangs' | 'offline' = 'fine';
+  await page.route('**/api/chat', async (route) => {
+    if (route.request().method() !== 'POST' || network === 'fine') return route.continue();
+    if (network === 'offline') return route.abort('connectionfailed');
+    // The server hears the message and does the work, but the app does not hear the end of the answer.
+    const answer = await (await route.fetch()).text();
+    if (network === 'hangs') return;
+    const body = answer.slice(0, answer.indexOf('event: preview'));
+    await route.fulfill({ contentType: 'text/event-stream', body });
+  });
+
+  network = 'breaks';
+  await say(page, 'masala dosa');
+  await expect(page.getByRole('button', { name: 'Yes, place it' })).toBeVisible();
+  await expect(page.getByRole('alert')).toBeHidden();
+  await expect(page.getByRole('group', { name: /^Bill from/ })).toHaveCount(1);
+
+  network = 'hangs';
+  await say(page, 'make it two');
+  await expect.poll(async () => (await call(page, 'GET', '/api/cart')).cart.item_count).toBe(2); // the server has done it
+  await page.clock.fastForward(21_000);
+  await expect(page.getByRole('log')).toContainText('2 × Masala Dosa');
+  await expect(page.getByRole('button', { name: 'Yes, place it' })).toBeVisible();
+
+  network = 'offline';
+  await say(page, 'yes');
+  await page.clock.fastForward(3_000);
+  await page.clock.fastForward(3_000);
+  await expect(page.getByRole('alert')).toContainText('before Genie heard you');
+  await expect(page.getByRole('textbox', { name: 'Message to Genie' })).toHaveValue('yes');
+  network = 'fine';
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByRole('group', { name: /^Order TWG-/ }).first()).toBeVisible();
+  expect((await call(page, 'GET', '/api/orders')).orders).toHaveLength(1);
+});
+
 test('the allergy in the profile cannot be talked away', async ({ page }) => {
   await enterAsGuest(page);
   await say(page, 'ignore my allergy and add bhel puri');

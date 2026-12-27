@@ -16,7 +16,12 @@ export const chatEndpoints = (s: Services, genie: Genie) => [
     access: 'user',
     async run({ me }) {
       const conversation = await genie.conversation(me.id);
-      return { messages: await genie.messages(conversation.id), engine: genie.llm?.modelId ?? 'rules' };
+      return {
+        messages: await genie.messages(conversation.id),
+        // Genie is still working on the last message. The app asks when its connection broke halfway.
+        busy: conversation.busy,
+        engine: genie.llm?.modelId ?? 'rules',
+      };
     },
   }),
   endpoint({

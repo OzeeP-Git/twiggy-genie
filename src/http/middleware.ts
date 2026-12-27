@@ -41,6 +41,8 @@ export function parse<T extends z.ZodType>(schema: T, value: unknown): z.infer<T
   throw new AppError('INVALID_INPUT', problems.join('; '));
 }
 
+const ALIVE_MS = 3000;
+/** An event stream with a sign of life every 3 seconds, so that the app can tell a slow answer from a dead connection. */
 export function openStream(res: Response) {
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
@@ -48,9 +50,12 @@ export function openStream(res: Response) {
     Connection: 'keep-alive',
     'X-Accel-Buffering': 'no',
   });
-  return (event: string, data: unknown) => {
+  const send = (event: string, data: unknown) => {
     if (!res.writableEnded) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   };
+  const alive = setInterval(() => send('alive', {}), ALIVE_MS);
+  res.on('close', () => clearInterval(alive));
+  return send;
 }
 
 export function errorHandler(error: unknown, _req: Request, res: Response, next: NextFunction) {

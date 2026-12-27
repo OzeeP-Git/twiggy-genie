@@ -129,7 +129,7 @@ Every task gets a new user, a real chat over HTTP and a simulated person who ans
 
 The median turn is fast because code answers what it fully understands, such as a plain yes or "make it two". Turns that use the model usually take 1 to 3 seconds.
 
-**On the deployed app**, on 27 December 2026: all 15 traps, 40 of 40 intents without an LLM, 18 of 18 fresh conversations with GPT-6 Luna, and 20 of 20 orders through somebody else's assistant, both when it remembers and when it forgets. No violations.
+**On the deployed app**, on 27 December 2026: all 15 traps, 40 of 40 intents without an LLM, 18 of 18 fresh conversations and 16 of 16 edits with GPT-6 Luna, and 39 of 40 orders through somebody else's assistant. No violations. In the one it missed, that assistant changed the cart as asked and never asked whether to order.
 
 16 of the 40 cannot be met literally. Pune has no paneer biryani, every Chinese dish contains soy, and "Spice House 7" does not exist. Those pass only if Genie says so, offers something safe, and adds nothing unasked.
 
@@ -198,8 +198,8 @@ For development, run `npm run dev` and `npm run dev:web` side by side and open h
 ## Tests
 
 ```bash
-npm test                 # 115 tests: rules, API, MCP, sign-in, Genie with a scripted model
-npm run test:browser     # 20 tests in a real browser: ordering, voice, group orders, connecting an app, the order card, accessibility
+npm test                 # 116 tests: rules, API, MCP, sign-in, Genie with a scripted model
+npm run test:browser     # 21 tests in a real browser: ordering, broken connections, voice, group orders, connecting an app, the order card, accessibility
 ```
 
 They include every filter checked against the raw data, five simultaneous orders with one confirmation, both MCP protocol generations, stolen and replayed sign-in codes, the planner compared with trying every combination, and a model that tries to order without asking, ignores allergies and claims orders it never placed. CI also runs the exact Vercel bundle as two instances on a real Postgres.

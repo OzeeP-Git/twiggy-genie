@@ -33,6 +33,8 @@ export interface TurnResult {
   tool_calls: number;
   latency_ms: number;
   usage: Usage;
+  /** Of the saved reply. */
+  message_id: number;
 }
 
 /**
@@ -72,13 +74,14 @@ export class Genie {
     const [row] = fresh
       ? []
       : await this.services.db.query(
-          'select id, state from conversations where user_id = $1 order by created_at desc limit 1',
+          'select id, state, busy_until > now() as busy from conversations where user_id = $1 order by created_at desc limit 1',
           [userId],
         );
-    if (row) return { id: row.id as string, state: { ...newState(), ...row.state } as ChatState };
+    if (row)
+      return { id: row.id as string, state: { ...newState(), ...row.state } as ChatState, busy: Boolean(row.busy) };
     const id = randomUUID();
     await this.services.db.query('insert into conversations (id, user_id) values ($1, $2)', [id, userId]);
-    return { id, state: newState() };
+    return { id, state: newState(), busy: false };
   }
 
   messages(conversationId: string, limit = 60) {
@@ -180,7 +183,7 @@ export class Genie {
       }
       if (!reply) line('Sorry, I did not get that. What would you like to eat?');
 
-      const result: TurnResult = {
+      const result: Omit<TurnResult, 'message_id'> = {
         reply,
         parts,
         engine: fell_back ? 'rules' : engine,
@@ -190,19 +193,19 @@ export class Genie {
         latency_ms: Math.round(performance.now() - started),
         usage,
       };
-      await this.services.db.tx(async (q) => {
+      const message_id = await this.services.db.tx(async (q) => {
         await q.query('update conversations set state = $2 where id = $1', [conversation.id, JSON.stringify(state)]);
         await q.query(`insert into messages (conversation_id, role, content) values ($1, 'user', $2)`, [
           conversation.id,
           input.text,
         ]);
-        await q.query(`insert into messages (conversation_id, role, content, parts) values ($1, 'assistant', $2, $3)`, [
-          conversation.id,
-          reply,
-          JSON.stringify(parts),
-        ]);
+        const [saved] = await q.query(
+          `insert into messages (conversation_id, role, content, parts) values ($1, 'assistant', $2, $3) returning id`,
+          [conversation.id, reply, JSON.stringify(parts)],
+        );
+        return Number(saved!.id);
       });
-      return result;
+      return { ...result, message_id };
     } finally {
       await this.services.db
         .query('update conversations set busy_until = null where id = $1', [conversation.id])
